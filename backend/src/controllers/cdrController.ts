@@ -1,0 +1,104 @@
+import { Request, Response } from 'express';
+import * as cdrService from '../services/cdrService';
+import { ensureCdrConnection, isCdrAvailable } from '../config/database';
+import { env } from '../config/env';
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return 'Erro interno do servidor';
+}
+
+async function assertCdrReady(res: Response): Promise<boolean> {
+  if (isCdrAvailable()) return true;
+
+  try {
+    await ensureCdrConnection();
+    return true;
+  } catch {
+    res.status(503).json({
+      message: `Banco CDR indisponível em ${env.cdrDb.host}:${env.cdrDb.port}/${env.cdrDb.name}. Verifique CDR_DB_* e a rede/firewall do Asterisk.`,
+      cdr: {
+        host: env.cdrDb.host,
+        port: env.cdrDb.port,
+        name: env.cdrDb.name,
+        table: env.cdrDb.table,
+      },
+    });
+    return false;
+  }
+}
+
+/**
+ * GET /api/dashboard/metrics
+ * Query opcional: dataInicio, dataFim
+ */
+export async function getMetrics(req: Request, res: Response): Promise<void> {
+  try {
+    if (!(await assertCdrReady(res))) return;
+
+    const { dataInicio, dataFim } = req.query as {
+      dataInicio?: string;
+      dataFim?: string;
+    };
+
+    const metrics = await cdrService.getDashboardMetrics({ dataInicio, dataFim });
+    res.status(200).json(metrics);
+  } catch (error) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+/**
+ * GET /api/ranking/ramais
+ * Query: dataInicio, dataFim
+ * Agrupa ligações por ramal (clid entre aspas) com accountcode = 2.01
+ */
+export async function getRanking(req: Request, res: Response): Promise<void> {
+  try {
+    if (!(await assertCdrReady(res))) return;
+
+    const { dataInicio, dataFim } = req.query as {
+      dataInicio?: string;
+      dataFim?: string;
+    };
+
+    const ranking = await cdrService.getRankingByRamal({ dataInicio, dataFim });
+    res.status(200).json(ranking);
+  } catch (error) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+/**
+ * GET /api/cdr
+ * Query: dataInicio, dataFim, src, dst, disposition, limit, offset
+ */
+export async function list(req: Request, res: Response): Promise<void> {
+  try {
+    if (!(await assertCdrReady(res))) return;
+
+    const { dataInicio, dataFim, src, dst, disposition, limit, offset } = req.query as {
+      dataInicio?: string;
+      dataFim?: string;
+      src?: string;
+      dst?: string;
+      disposition?: string;
+      limit?: string;
+      offset?: string;
+    };
+
+    const result = await cdrService.listCdr({
+      dataInicio,
+      dataFim,
+      src,
+      dst,
+      disposition,
+      limit: limit !== undefined ? Number(limit) : undefined,
+      offset: offset !== undefined ? Number(offset) : undefined,
+    });
+
+    res.status(200).json(result);
+  } catch (error) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}

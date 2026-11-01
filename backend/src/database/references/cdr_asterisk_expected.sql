@@ -1,0 +1,19 @@
+-- =============================================================================
+-- REFERÊNCIA — Estrutura esperada da tabela CDR no banco REMOTO do Asterisk
+-- Este script NÃO é aplicado pelo Docker Compose da aplicação.
+-- Use apenas como documentação / checklist de compatibilidade.
+-- =============================================================================
+
+-- Campos essenciais consultados pela API VozBox:
+--   calldate, clid, src, dst, dcontext, channel, dstchannel,
+--   lastapp, lastdata, duration, billsec, disposition, uniqueid,
+--   accountcode, userfield
+--
+-- Índices recomendados no servidor CDR (performance):
+--   KEY idx_cdr_calldate (calldate)
+--   KEY idx_cdr_src (src)
+--   KEY idx_cdr_dst (dst)
+--   KEY idx_cdr_disposition (disposition)
+--   KEY idx_cdr_calldate_disposition (calldate, disposition)
+--   KEY idx_cdr_calldate_src (calldate, src)
+--   KEY idx_cdr_calldate_dst (calldate, dst)

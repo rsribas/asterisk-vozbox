@@ -1,0 +1,65 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: vozbox-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-vozbox_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-vozbox}
+      MYSQL_USER: ${MYSQL_USER:-vozbox}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-vozbox_secret}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - vozbox_mysql_data:/var/lib/mysql
+      # Schema + seed admin aplicados apenas na primeira inicialização do volume
+      - ./backend/src/database/migrations/001_create_tables.sql:/docker-entrypoint-initdb.d/01_create_tables.sql:ro
+      - ./backend/src/database/seeds/001_admin_user.sql:/docker-entrypoint-initdb.d/02_admin_user.sql:ro
+      # 002 já está embutido no 001 para instalações novas; mantido para upgrades manuais
+
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vozbox-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${BACKEND_PORT:-3000}
+      # Banco da aplicação (container mysql)
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:-vozbox}
+      DB_USER: ${MYSQL_USER:-vozbox}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-vozbox_secret}
+      # Banco remoto de CDR (Asterisk)
+      CDR_DB_HOST: ${CDR_DB_HOST:-127.0.0.1}
+      CDR_DB_PORT: ${CDR_DB_PORT:-3306}
+      CDR_DB_NAME: ${CDR_DB_NAME:-asteriskcdrdb}
+      CDR_DB_USER: ${CDR_DB_USER:-cdr_reader}
+      CDR_DB_PASSWORD: ${CDR_DB_PASSWORD:-}
+      CDR_DB_TABLE: ${CDR_DB_TABLE:-cdr}
+      JWT_SECRET: ${JWT_SECRET:-troque-este-segredo-em-producao}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+    ports:
+      - "${BACKEND_PUBLISH_PORT:-3000}:3000"
+    # Permite o container acessar o MySQL CDR na máquina host (Linux: host.docker.internal)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  vozbox_mysql_data:

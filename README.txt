@@ -1,0 +1,371 @@
+================================================================================
+  VozBox — Sistema de Telemarketing integrado ao CDR do Asterisk
+================================================================================
+
+Stack
+-----
+  Backend : Node.js + TypeScript + Express + Sequelize + MySQL
+  Frontend: Vue 3 + Vite + Tailwind CSS + Pinia + Vue Router
+  Deploy  : Backend/MySQL via Docker Compose; Frontend build estático no Apache
+
+
+Estrutura do repositório
+------------------------
+  backend/     API REST (JWT, CDR, Dashboard, TodoList)
+  frontend/    SPA Vue (build para Apache em frontend/dist)
+  docker-compose.yml
+  .env.example
+
+
+--------------------------------------------------------------------------------
+1) DOIS BANCOS DE DADOS (APP + CDR REMOTO)
+--------------------------------------------------------------------------------
+
+A aplicação usa DUAS conexões MySQL independentes:
+
+  A) Banco da APLICAÇÃO (DB_*)
+     - Tabelas: users, todos
+     - No Docker Compose: container "vozbox-mysql"
+     - Schema: backend/src/database/migrations/001_create_tables.sql
+
+  B) Banco REMOTO de CDR (CDR_DB_*)
+     - Tabela típica do Asterisk: cdr (somente leitura)
+     - NÃO é criado pelo Compose — aponta para o servidor Asterisk/CDR
+     - Referência de campos: backend/src/database/references/cdr_asterisk_expected.sql
+
+Variáveis CDR (obrigatórias no backend / .env da raiz no Compose):
+
+  CDR_DB_HOST       host do MySQL do Asterisk (IP ou hostname)
+  CDR_DB_PORT       porta (padrão 3306)
+  CDR_DB_NAME       nome do banco (ex.: asteriskcdrdb)
+  CDR_DB_USER       usuário com SELECT na tabela cdr
+  CDR_DB_PASSWORD   senha
+  CDR_DB_TABLE      nome da tabela (padrão: cdr)
+
+Se o CDR estiver na máquina host e o backend no Docker, use por exemplo:
+
+  CDR_DB_HOST=host.docker.internal
+
+
+--------------------------------------------------------------------------------
+2) USUÁRIO ADMIN (SEED) E CONFIGURAÇÕES
+--------------------------------------------------------------------------------
+
+Scripts SQL da aplicação:
+
+  backend/src/database/migrations/001_create_tables.sql
+      Cria o banco "vozbox" e as tabelas: users, todos, storage_configs.
+
+  backend/src/database/migrations/002_storage_configs.sql
+      Upgrade: cria storage_configs em bases já existentes (sem recriar volume).
+
+  backend/src/database/seeds/001_admin_user.sql
+      Insere/atualiza o administrador padrão (hash bcrypt).
+
+Credenciais do admin (seed):
+
+  E-mail : admin@vozbox.local
+  Senha  : Admin@123
+  Perfil : admin
+
+No frontend, usuários admin veem o menu "Configurações", com CRUD completo
+de usuários (criar, editar, ativar/desativar, excluir, definir role).
+
+API correspondente (JWT + role admin):
+
+  GET    /api/users
+  POST   /api/users
+  PUT    /api/users/:id
+  DELETE /api/users/:id
+
+IMPORTANTE
+  - Altere a senha do admin após o primeiro acesso em produção.
+  - O hash no seed corresponde a Admin@123 (bcrypt, custo 10).
+
+Aplicação manual do schema/seed (sem Docker):
+
+  mysql -u root -p < backend/src/database/migrations/001_create_tables.sql
+  mysql -u root -p < backend/src/database/seeds/001_admin_user.sql
+
+No Docker Compose, os dois scripts rodam automaticamente na PRIMEIRA
+inicialização do volume MySQL (docker-entrypoint-initdb.d).
+
+
+--------------------------------------------------------------------------------
+3) DOCKER COMPOSE (Backend + MySQL da aplicação)
+--------------------------------------------------------------------------------
+
+Pré-requisitos: Docker e Docker Compose instalados.
+
+Configuração:
+
+  cp .env.example .env
+  # Edite JWT_SECRET, senhas do MySQL da app e CDR_DB_* (CDR remoto).
+
+Subir os serviços:
+
+  docker compose up -d --build
+
+Serviços:
+
+  vozbox-mysql    MySQL 8 da APLICAÇÃO na porta 3306 (ou MYSQL_PORT)
+  vozbox-backend  API na porta 3000 (ou BACKEND_PUBLISH_PORT)
+
+Teste rápido da API:
+
+  curl http://localhost:3000/api/health
+
+Login do admin (exemplo):
+
+  curl -X POST http://localhost:3000/api/auth/login \
+    -H "Content-Type: application/json" \
+    -d "{\"email\":\"admin@vozbox.local\",\"password\":\"Admin@123\"}"
+
+Logs:
+
+  docker compose logs -f backend
+  docker compose logs -f mysql
+
+Parar:
+
+  docker compose down
+
+Apagar dados do MySQL da aplicação (reaplica schema + seed na próxima subida):
+
+  docker compose down -v
+
+
+Variáveis principais (.env na raiz)
+-----------------------------------
+  MYSQL_ROOT_PASSWORD   senha root do MySQL da aplicação
+  MYSQL_DATABASE        nome do banco da app (padrão: vozbox)
+  MYSQL_USER            usuário da aplicação
+  MYSQL_PASSWORD        senha da aplicação
+  MYSQL_PORT            porta publicada do MySQL da app
+  BACKEND_PUBLISH_PORT  porta publicada da API
+  JWT_SECRET            segredo de assinatura do JWT
+  JWT_EXPIRES_IN        validade do token (ex.: 8h)
+  CDR_DB_HOST           host remoto do CDR
+  CDR_DB_PORT           porta do CDR
+  CDR_DB_NAME           banco do CDR
+  CDR_DB_USER           usuário do CDR
+  CDR_DB_PASSWORD       senha do CDR
+  CDR_DB_TABLE          tabela CDR (padrão: cdr)
+
+
+Desenvolvimento local do backend (fora do Docker)
+-------------------------------------------------
+  cd backend
+  cp .env.example .env
+  # Ajuste DB_* (app) e CDR_DB_* (remoto Asterisk)
+  npm install
+  npm run dev
+
+
+--------------------------------------------------------------------------------
+4) FRONTEND — BUILD PARA APACHE
+--------------------------------------------------------------------------------
+
+O frontend é uma SPA. Em produção ele NÃO roda com Node: o Vite gera arquivos
+estáticos em frontend/dist/, que devem ser publicados no DocumentRoot (ou alias)
+do Apache.
+
+3.1) Configurar ambiente de produção
+
+  cd frontend
+  cp .env.production.example .env.production
+
+  Edite .env.production:
+
+    VITE_API_URL=http://SEU_SERVIDOR_API:3000/api
+    VITE_BASE=/
+
+  Exemplos de VITE_API_URL:
+    - http://192.168.1.10:3000/api          (API direta no Docker)
+    - https://api.empresa.com/api           (API em domínio próprio)
+    - /api                                  (Apache com ProxyPass para o backend)
+
+  VITE_BASE:
+    - /           se o site estiver na raiz do VirtualHost
+    - /vozbox/    se estiver em subpasta (não esqueça da barra final)
+
+3.2) Gerar o build
+
+  cd frontend
+  npm install
+  npm run build
+
+  Saída: frontend/dist/
+    index.html
+    assets/
+    .htaccess          (já incluso; necessário para History Mode do Vue Router)
+    favicon.svg
+
+3.3) Publicar no Apache
+
+  Copie TODO o conteúdo de frontend/dist/ para o DocumentRoot, por exemplo:
+
+    /var/www/html/vozbox/
+
+  Exemplo:
+
+    rsync -av --delete frontend/dist/ /var/www/html/vozbox/
+
+3.4) VirtualHost (raiz do domínio)
+
+  <VirtualHost *:80>
+      ServerName vozbox.empresa.local
+      DocumentRoot /var/www/html/vozbox
+
+      <Directory /var/www/html/vozbox>
+          Options -Indexes +FollowSymLinks
+          AllowOverride All
+          Require all granted
+      </Directory>
+  </VirtualHost>
+
+  Habilite o rewrite:
+
+    sudo a2enmod rewrite
+    sudo systemctl reload apache2
+
+3.5) Subpasta + ajuste do .htaccess
+
+  Se VITE_BASE=/vozbox/, edite o .htaccess publicado:
+
+    RewriteBase /vozbox/
+    RewriteRule . /vozbox/index.html [L]
+
+3.6) Proxy reverso opcional (/api -> backend Docker)
+
+  Com o módulo proxy:
+
+    sudo a2enmod proxy proxy_http
+
+  No VirtualHost:
+
+    ProxyPass        /api  http://127.0.0.1:3000/api
+    ProxyPassReverse /api  http://127.0.0.1:3000/api
+
+  Nesse caso use no build:
+
+    VITE_API_URL=/api
+
+3.7) Desenvolvimento do frontend
+
+  cd frontend
+  cp .env.example .env
+  npm install
+  npm run dev
+
+  Abra http://localhost:5173
+  O Vite faz proxy de /api para o backend (padrão: http://localhost:3000).
+
+3.8) Testar o build localmente (porta 8000) — NÃO use "python -m http.server"
+
+  O History Mode do Vue precisa de fallback para index.html.
+  O comando "python3 -m http.server" NÃO faz isso e gera 404 no refresh
+  de rotas como /dashboard.
+
+  Use:
+
+    cd frontend
+    npm run build
+    npm run serve:dist
+
+  Abra http://localhost:8000
+
+  (No Apache de produção, o .htaccess em dist/ cuida desse fallback.)
+
+
+--------------------------------------------------------------------------------
+5) ENDPOINTS PRINCIPAIS DA API
+--------------------------------------------------------------------------------
+
+  GET  /api/health
+  POST /api/auth/register
+  POST /api/auth/login
+  GET  /api/auth/me                         (JWT)
+
+  GET  /api/dashboard/metrics               (JWT) — lê CDR remoto
+  GET  /api/cdr                             (JWT, paginação + filtros) — CDR remoto
+
+  GET    /api/todos                         (JWT)
+  POST   /api/todos                         (JWT)
+  PUT    /api/todos/:id                     (JWT)
+  PATCH  /api/todos/:id/toggle              (JWT)
+  DELETE /api/todos/:id                     (JWT)
+
+  GET    /api/users                         (JWT + admin)
+  POST   /api/users                         (JWT + admin)
+  PUT    /api/users/:id                     (JWT + admin)
+  DELETE /api/users/:id                     (JWT + admin)
+
+  GET    /api/storage/status                (JWT)
+  GET    /api/storage/objects               (JWT) — lista/busca no bucket
+  GET    /api/storage/objects/url?key=      (JWT) — URL assinada
+  GET    /api/storage/config                (JWT + admin)
+  PUT    /api/storage/config                (JWT + admin)
+  DELETE /api/storage/config/:id            (JWT + admin)
+
+Autenticação: header  Authorization: Bearer <token>
+
+
+--------------------------------------------------------------------------------
+6) FLUXO RECOMENDADO DE PRODUÇÃO
+--------------------------------------------------------------------------------
+
+  1. Configure .env na raiz (senhas, JWT_SECRET e CDR_DB_*).
+  2. Suba a API e o MySQL da aplicação:
+       docker compose up -d --build
+  3. Confirme o login do admin (admin@vozbox.local / Admin@123) e troque a senha.
+  4. Em Configurações, cadastre os operadores.
+  5. Configure frontend/.env.production com a URL real da API.
+  6. Rode npm run build no frontend.
+  7. Publique frontend/dist no Apache (com AllowOverride All + mod_rewrite).
+  8. (Opcional) Configure ProxyPass /api para o container do backend.
+
+
+--------------------------------------------------------------------------------
+7) TROUBLESHOOTING
+--------------------------------------------------------------------------------
+
+  Backend não conecta no MySQL da aplicação
+    - Aguarde o healthcheck do MySQL (primeira subida demora mais).
+    - Verifique DB_HOST=mysql dentro do Compose.
+    - docker compose logs mysql
+
+  Backend não conecta no CDR remoto
+    - Confira CDR_DB_HOST/PORT/NAME/USER/PASSWORD no .env.
+    - Do container, host.docker.internal aponta para a máquina host.
+    - Libere firewall/MySQL remote access (bind-address / grants).
+    - docker compose logs backend
+
+  Seed admin não apareceu
+    - O init do MySQL só roda em volume NOVO.
+    - Para reaplicar: docker compose down -v && docker compose up -d --build
+
+  Build falha com "input/output error" no BuildKit
+    - Disco cheio no Mac. Libere espaço (df -h) e reinicie o Docker Desktop.
+    - Depois: docker builder prune -af
+
+  Build falha com Segmentation fault (exit 139) no npm ci
+    - Costuma ocorrer com imagens Alpine no Docker Desktop.
+    - Este projeto usa node:22-bookworm-slim no Dockerfile por esse motivo.
+    - Limpe o cache e reconstrua:
+        docker builder prune -af
+        docker compose build --no-cache backend
+        docker compose up -d
+
+  Frontend 404 ao atualizar a página (F5) em /dashboard
+    - Falta mod_rewrite ou AllowOverride All.
+    - Confirme se o .htaccess foi copiado para o DocumentRoot.
+
+  Frontend não chama a API
+    - VITE_API_URL é embutido no BUILD. Após alterar, rode npm run build de novo.
+    - Verifique CORS/firewall se API e Apache estiverem em hosts diferentes.
+
+
+================================================================================
+Fim do README
+================================================================================

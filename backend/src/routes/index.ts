@@ -1,0 +1,40 @@
+import { Router } from 'express';
+import { authRoutes } from './authRoutes';
+import { cdrRoutes } from './cdrRoutes';
+import { todoRoutes } from './todoRoutes';
+import { userRoutes } from './userRoutes';
+import { storageRoutes } from './storageRoutes';
+import { isCdrAvailable } from '../config/database';
+import { env } from '../config/env';
+
+const routes = Router();
+
+routes.get('/health', (_req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'vozbox-backend',
+    cdr: {
+      available: isCdrAvailable(),
+      host: env.cdrDb.host,
+      port: env.cdrDb.port,
+      database: env.cdrDb.name,
+      table: env.cdrDb.table,
+    },
+  });
+});
+
+routes.use('/auth', authRoutes);
+
+/** Dashboard metrics + listagem CDR (protegidas por JWT) */
+routes.use(cdrRoutes);
+
+/** CRUD do TodoList dos operadores (protegido por JWT) */
+routes.use('/todos', todoRoutes);
+
+/** CRUD de usuários — somente admin */
+routes.use('/users', userRoutes);
+
+/** Armazenamento S3 (gravações) */
+routes.use('/storage', storageRoutes);
+
+export { routes };
