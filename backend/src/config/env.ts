@@ -43,4 +43,10 @@ export const env = {
     secret: requireEnv('JWT_SECRET', 'vozbox-dev-secret'),
     expiresIn: requireEnv('JWT_EXPIRES_IN', '8h'),
   },
+
+  /**
+   * URL base dos áudios WAV dos registros parciais (campo userfield).
+   * Ex.: http://192.168.1.50/parcial_records/
+   */
+  parcialRecordsUrl: (process.env.PARCIAL_RECORDS_URL ?? '').replace(/\/$/, ''),
 } as const;

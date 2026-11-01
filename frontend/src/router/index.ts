@@ -51,6 +51,12 @@ const router = createRouter({
           meta: { title: 'Armazenamento de Gravações' },
         },
         {
+          path: 'registros',
+          name: 'records',
+          component: () => import('@/views/RecordsView.vue'),
+          meta: { title: 'Registros Parciais' },
+        },
+        {
           path: 'configuracoes/usuarios',
           name: 'settings-users',
           component: () => import('@/views/SettingsUsersView.vue'),

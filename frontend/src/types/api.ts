@@ -82,3 +82,49 @@ export interface TodoPayload {
   dueAt?: string | null
   isDone?: boolean
 }
+
+/** Status: 1 = pendente, 0 = concluído */
+export type PartialRecordStatus = 0 | 1
+
+/** Tipo: 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa */
+export type PartialRecordType = 1 | 3 | 4 | 5 | 6 | 7
+
+export interface PartialRecordCompletedBy {
+  id: number
+  name: string
+  email: string
+}
+
+export interface PartialRecordItem {
+  id: number
+  src: string
+  dst: string
+  status: PartialRecordStatus
+  type: PartialRecordType
+  typeLabel: string
+  userfield: string
+  audioUrl: string | null
+  completedByUserId: number | null
+  completedBy: PartialRecordCompletedBy | null
+  createdAt: string
+}
+
+export interface PartialRecordListResponse {
+  data: PartialRecordItem[]
+  pagination: {
+    total: number
+    limit: number
+    offset: number
+    page: number
+    totalPages: number
+  }
+}
+
+export interface PartialRecordFilters {
+  status?: PartialRecordStatus
+  type?: PartialRecordType
+  src?: string
+  dst?: string
+  limit?: number
+  offset?: number
+}

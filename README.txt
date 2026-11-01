@@ -24,7 +24,8 @@ Estrutura do repositório
 A aplicação usa DUAS conexões MySQL independentes:
 
   A) Banco da APLICAÇÃO (DB_*)
-     - Tabelas: users, todos
+     - Tabelas: users, todos, storage_configs, records
+       (records.completed_by_user_id → users.id, quem concluiu a monitoria)
      - No Docker Compose: container "vozbox-mysql"
      - Schema: backend/src/database/migrations/001_create_tables.sql
 
@@ -54,10 +55,16 @@ Se o CDR estiver na máquina host e o backend no Docker, use por exemplo:
 Scripts SQL da aplicação:
 
   backend/src/database/migrations/001_create_tables.sql
-      Cria o banco "vozbox" e as tabelas: users, todos, storage_configs.
+      Cria o banco "vozbox" e as tabelas: users, todos, storage_configs, records.
 
   backend/src/database/migrations/002_storage_configs.sql
       Upgrade: cria storage_configs em bases já existentes (sem recriar volume).
+
+  backend/src/database/migrations/003_records.sql
+      Upgrade: cria records em bases já existentes (sem recriar volume).
+
+  backend/src/database/migrations/004_records_completed_by.sql
+      Upgrade: adiciona completed_by_user_id (quem concluiu a monitoria).
 
   backend/src/database/seeds/001_admin_user.sql
       Insere/atualiza o administrador padrão (hash bcrypt).
@@ -151,6 +158,7 @@ Variáveis principais (.env na raiz)
   CDR_DB_USER           usuário do CDR
   CDR_DB_PASSWORD       senha do CDR
   CDR_DB_TABLE          tabela CDR (padrão: cdr)
+  PARCIAL_RECORDS_URL   URL base dos WAV parciais (userfield → áudio)
 
 
 Desenvolvimento local do backend (fora do Docker)
@@ -308,7 +316,84 @@ do Apache.
   PUT    /api/storage/config                (JWT + admin)
   DELETE /api/storage/config/:id            (JWT + admin)
 
+  POST   /api/records                       (AGI — sem JWT)
+        Body: { "src", "dst", "type", "userfield", "status?" }
+        type: 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa
+        status: 1=pendente (padrão), 0=concluído
+  GET    /api/records                       (JWT, paginação + filtros)
+        Query: status, type, src, dst, limit, offset
+  PATCH  /api/records/:id/complete          (JWT)
+        Marca status=0 e grava completed_by_user_id = usuário do token
+
+  Áudio: PARCIAL_RECORDS_URL + "/" + userfield (+ .wav se necessário)
+  Frontend: menu "Registros" (/registros) — filtrar, escutar WAV, concluir
+
 Autenticação: header  Authorization: Bearer <token>
+
+
+--------------------------------------------------------------------------------
+5.1) REGISTROS PARCIAIS (AGI → API → MONITORIA)
+--------------------------------------------------------------------------------
+
+Tabela records (banco da aplicação):
+  id, src, dst, status, type, userfield, completed_by_user_id, created_at
+
+  status : 1 = pendente | 0 = concluído
+  type   : 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa
+  userfield : nome/caminho do arquivo WAV (sem ou com .wav)
+  completed_by_user_id : usuário que pressionou "Concluir" (NULL se pendente)
+
+Ingestão pelo Asterisk AGI (sem JWT — rede interna):
+
+  curl -X POST http://localhost:3000/api/records \
+    -H "Content-Type: application/json" \
+    -d '{"src":"11999990000","dst":"1001","type":3,"userfield":"teste-agi-001"}'
+
+Resposta esperada (201):
+
+  {
+    "id": 1,
+    "src": "11999990000",
+    "dst": "1001",
+    "status": 1,
+    "type": 3,
+    "typeLabel": "Pix",
+    "userfield": "teste-agi-001",
+    "audioUrl": "http://127.0.0.1/parcial_records/teste-agi-001.wav",
+    "completedByUserId": null,
+    "completedBy": null,
+    "createdAt": "..."
+  }
+
+Listar (JWT) e concluir monitoria:
+
+  # Login
+  TOKEN=$(curl -s -X POST http://localhost:3000/api/auth/login \
+    -H "Content-Type: application/json" \
+    -d '{"email":"admin@vozbox.local","password":"Admin@123"}' \
+    | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+
+  # Listar pendentes
+  curl -s "http://localhost:3000/api/records?status=1&limit=20" \
+    -H "Authorization: Bearer $TOKEN"
+
+  # Concluir registro #1 (grava completed_by_user_id do token)
+  curl -s -X PATCH http://localhost:3000/api/records/1/complete \
+    -H "Authorization: Bearer $TOKEN"
+
+Upgrade em base já existente (sem recriar volume):
+
+  docker compose exec -T mysql mysql -uvozbox -pvozbox_secret vozbox \
+    < backend/src/database/migrations/003_records.sql
+
+  docker compose exec -T mysql mysql -uvozbox -pvozbox_secret vozbox \
+    < backend/src/database/migrations/004_records_completed_by.sql
+
+Variável de áudio (raiz .env e backend/.env):
+
+  PARCIAL_RECORDS_URL=http://192.168.1.50/parcial_records
+
+
 
 
 --------------------------------------------------------------------------------

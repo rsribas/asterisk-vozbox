@@ -39,6 +39,7 @@ const navItems = computed<NavItem[]>(() => {
     { name: 'cdr', label: 'Consulta CDR', short: 'CDR', to: '/cdr' },
     { name: 'ranking', label: 'Ranking', short: 'Rk', to: '/ranking' },
     { name: 'recordings', label: 'Gravações', short: 'Gr', to: '/gravacoes' },
+    { name: 'records', label: 'Registros', short: 'Rg', to: '/registros' },
     { name: 'todos', label: 'Lembretes', short: 'Lm', to: '/todos' },
   ]
 

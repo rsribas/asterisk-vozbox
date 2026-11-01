@@ -4,6 +4,7 @@ import { cdrRoutes } from './cdrRoutes';
 import { todoRoutes } from './todoRoutes';
 import { userRoutes } from './userRoutes';
 import { storageRoutes } from './storageRoutes';
+import { recordRoutes } from './recordRoutes';
 import { isCdrAvailable } from '../config/database';
 import { env } from '../config/env';
 
@@ -24,6 +25,12 @@ routes.get('/health', (_req, res) => {
 });
 
 routes.use('/auth', authRoutes);
+
+/**
+ * Registros parciais — POST do AGI sem JWT (antes do bloco autenticado).
+ * GET/PATCH em recordRoutes ainda exigem JWT.
+ */
+routes.use('/records', recordRoutes);
 
 /** Dashboard metrics + listagem CDR (protegidas por JWT) */
 routes.use(cdrRoutes);
