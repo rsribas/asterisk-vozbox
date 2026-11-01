@@ -115,7 +115,7 @@ Subir os serviços:
 
 Serviços:
 
-  vozbox-mysql    MySQL 8 da APLICAÇÃO na porta 3306 (ou MYSQL_PORT)
+  vozbox-mysql    MySQL 8 da APLICAÇÃO na porta 3307→3306 (ou MYSQL_PORT)
   vozbox-backend  API na porta 3000 (ou BACKEND_PUBLISH_PORT)
 
 Teste rápido da API:
@@ -148,7 +148,7 @@ Variáveis principais (.env na raiz)
   MYSQL_DATABASE        nome do banco da app (padrão: vozbox)
   MYSQL_USER            usuário da aplicação
   MYSQL_PASSWORD        senha da aplicação
-  MYSQL_PORT            porta publicada do MySQL da app
+  MYSQL_PORT            porta publicada do MySQL da app (padrão: 3307 → 3306)
   BACKEND_PUBLISH_PORT  porta publicada da API
   JWT_SECRET            segredo de assinatura do JWT
   JWT_EXPIRES_IN        validade do token (ex.: 8h)

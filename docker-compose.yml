@@ -9,7 +9,7 @@ services:
       MYSQL_USER: ${MYSQL_USER:-vozbox}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-vozbox_secret}
     ports:
-      - "${MYSQL_PORT:-3306}:3306"
+      - "${MYSQL_PORT:-3307}:3306"
     volumes:
       - vozbox_mysql_data:/var/lib/mysql
       # Schema + seed admin aplicados apenas na primeira inicialização do volume
