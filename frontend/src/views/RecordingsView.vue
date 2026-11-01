@@ -142,13 +142,13 @@ onMounted(async () => {
     <template v-else-if="status?.configured">
       <form class="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-end" @submit.prevent="onSearch">
         <div class="flex-1">
-          <label class="label-field" for="recSearch">Buscar objeto</label>
+          <label class="label-field" for="recSearch">Buscar no nome do arquivo</label>
           <input
             id="recSearch"
             v-model="search"
             class="input-field"
             type="search"
-            placeholder="Nome ou trecho do caminho (busca recursiva em todas as pastas)"
+            placeholder="Ex: 0987342339 — trecho do nome (busca sob o prefixo configurado)"
           />
         </div>
         <button class="btn-primary" type="submit" :disabled="loading">
@@ -176,7 +176,7 @@ onMounted(async () => {
       <div class="text-sm text-ink-500 dark:text-ink-400">
         Bucket: <span class="font-medium text-ink-800 dark:text-ink-200">{{ bucket || status.config?.bucket }}</span>
         <span v-if="status.config?.prefix"> · Prefixo: {{ status.config.prefix }}</span>
-        · Busca recursiva
+        · Contém no nome · sob o prefixo
         · {{ formatNumber(items.length) }} item(ns) carregado(s)
       </div>
     </template>

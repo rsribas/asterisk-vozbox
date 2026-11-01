@@ -400,9 +400,24 @@ Upgrade em base já existente (sem recriar volume):
   docker compose exec -T mysql mysql -uvozbox -pvozbox_secret vozbox \
     < backend/src/database/migrations/004_records_completed_by.sql
 
+Importação em lote (SELECT origem → POST /api/records):
+
+  ./import-records.sh
+
+  # Exemplo (dry-run)
+  SRC_DB_HOST=192.168.1.50 SRC_DB_PORT=3306 \
+  SRC_DB_NAME=origem SRC_DB_USER=reader SRC_DB_PASSWORD=segredo \
+  SRC_DB_TABLE=minha_tabela \
+  API_BASE_URL=http://localhost:3000/api \
+  DRY_RUN=1 LIMIT=50 ./import-records.sh
+
+  Mapa: content→src, dst→dst, status→status, type→type, userfield→userfield
+  Destino: ingestão pela API (mesmo endpoint do AGI — sem JWT)
+
 Variável de áudio (raiz .env e backend/.env):
 
   PARCIAL_RECORDS_URL=http://192.168.1.50/parcial_records
+
 
 
 

@@ -60,20 +60,30 @@ function toItem(obj: _Object): S3ObjectItem | null {
   };
 }
 
-function normalizePrefix(prefix: string): string {
+/**
+ * Prefixo base das gravações (sempre "para frente" a partir daqui).
+ * Ex.: config.prefix = "records/full/" → nunca lista keys fora desse path.
+ */
+function normalizeFolderPrefix(prefix: string): string {
   const cleaned = prefix.replace(/^\/+/, '').trim();
   if (!cleaned) return '';
   return cleaned.endsWith('/') ? cleaned : `${cleaned}/`;
 }
 
 function matchesSearch(item: S3ObjectItem, needle: string): boolean {
+  // Busca por trecho do nome/caminho (ex.: "0987342339")
   return item.key.toLowerCase().includes(needle) || item.name.toLowerCase().includes(needle);
 }
 
 /**
- * Lista objetos do bucket ativo de forma recursiva (sem Delimiter).
- * Com `search`, percorre páginas do S3 até reunir resultados suficientes
- * em qualquer subpasta sob o prefixo configurado.
+ * Lista objetos sob o prefixo configurado (ex.: records/full/).
+ *
+ * - Sem search: listagem paginada recursiva à frente do prefixo.
+ * - Com search: varre páginas sob o prefixo e retorna objetos cujo key/nome
+ *   CONTÉM o texto informado (ex.: telefone "0987342339").
+ *
+ * O Prefix do S3 é SEMPRE o prefixo de configuração (+ prefix opcional da query),
+ * nunca o texto de busca — assim a busca não “anda para trás” no bucket.
  */
 export async function listRecordingObjects(params: {
   search?: string;
@@ -89,13 +99,14 @@ export async function listRecordingObjects(params: {
     );
   }
 
-  const listPrefix = normalizePrefix(params.prefix?.trim() || config.prefix || '');
+  // Base fixa: records/full/ (ou o que estiver em Configurações)
+  const listPrefix = normalizeFolderPrefix(params.prefix?.trim() || config.prefix || '');
   const search = params.search?.trim() || '';
   const needle = search.toLowerCase();
   const resultLimit = Math.min(Math.max(Number(params.maxKeys) || 50, 1), 200);
   const client = createS3Client(config);
 
-  // Sem busca: uma página recursiva (todas as chaves sob o prefixo)
+  // Sem busca: uma página sob o prefixo configurado
   if (!search) {
     const response = await client.send(
       new ListObjectsV2Command({
@@ -103,7 +114,7 @@ export async function listRecordingObjects(params: {
         Prefix: listPrefix || undefined,
         ContinuationToken: params.continuationToken || undefined,
         MaxKeys: resultLimit,
-        // Delimiter omitido de propósito → listagem flat/recursiva
+        // Sem Delimiter → recursivo nas subpastas à frente do prefixo
       })
     );
 
@@ -124,7 +135,7 @@ export async function listRecordingObjects(params: {
     };
   }
 
-  // Com busca: varredura recursiva página a página até encher o limite
+  // Com busca: varrer sob o prefixo e filtrar por substring no nome/key
   const matches: S3ObjectItem[] = [];
   let token: string | undefined = params.continuationToken || undefined;
   let scannedPages = 0;
@@ -139,6 +150,7 @@ export async function listRecordingObjects(params: {
     const response = await client.send(
       new ListObjectsV2Command({
         Bucket: config.bucket,
+        // SEMPRE a partir do prefixo de configuração (para frente)
         Prefix: listPrefix || undefined,
         ContinuationToken: token,
         MaxKeys: scanPageSize,
