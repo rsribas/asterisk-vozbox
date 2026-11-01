@@ -99,7 +99,7 @@ inicialização do volume MySQL (docker-entrypoint-initdb.d).
 
 
 --------------------------------------------------------------------------------
-3) DOCKER COMPOSE (Backend + MySQL da aplicação)
+3) DOCKER COMPOSE (MySQL + Backend + Frontend)
 --------------------------------------------------------------------------------
 
 Pré-requisitos: Docker e Docker Compose instalados.
@@ -109,18 +109,25 @@ Configuração:
   cp .env.example .env
   # Edite JWT_SECRET, senhas do MySQL da app e CDR_DB_* (CDR remoto).
 
-Subir os serviços:
+Subir os serviços (o frontend é BUILDADO no Compose e servido via Nginx):
 
   docker compose up -d --build
 
 Serviços:
 
-  vozbox-mysql    MySQL 8 da APLICAÇÃO na porta 3307→3306 (ou MYSQL_PORT)
-  vozbox-backend  API na porta 3000 (ou BACKEND_PUBLISH_PORT)
+  vozbox-mysql     MySQL 8 da APLICAÇÃO na porta 3307→3306 (ou MYSQL_PORT)
+  vozbox-backend   API na porta 3000 (ou BACKEND_PUBLISH_PORT)
+  vozbox-frontend  SPA Vue + Nginx na porta 8080 (ou FRONTEND_PUBLISH_PORT)
+                   Proxy: /api → backend:3000 (VITE_API_URL=/api no build)
+
+Acesse o sistema:
+
+  http://localhost:8080
 
 Teste rápido da API:
 
   curl http://localhost:3000/api/health
+  curl http://localhost:8080/api/health
 
 Login do admin (exemplo):
 
@@ -131,6 +138,7 @@ Login do admin (exemplo):
 Logs:
 
   docker compose logs -f backend
+  docker compose logs -f frontend
   docker compose logs -f mysql
 
 Parar:
@@ -150,6 +158,9 @@ Variáveis principais (.env na raiz)
   MYSQL_PASSWORD        senha da aplicação
   MYSQL_PORT            porta publicada do MySQL da app (padrão: 3307 → 3306)
   BACKEND_PUBLISH_PORT  porta publicada da API
+  FRONTEND_PUBLISH_PORT porta publicada do frontend Nginx (padrão: 8080)
+  VITE_API_URL          URL da API embutida no build (padrão Compose: /api)
+  VITE_BASE             base path do Vue Router (padrão: /)
   JWT_SECRET            segredo de assinatura do JWT
   JWT_EXPIRES_IN        validade do token (ex.: 8h)
   CDR_DB_HOST           host remoto do CDR
@@ -326,7 +337,7 @@ do Apache.
         Marca status=0 e grava completed_by_user_id = usuário do token
 
   Áudio: PARCIAL_RECORDS_URL + "/" + userfield (+ .wav se necessário)
-  Frontend: menu "Registros" (/registros) — filtrar, escutar WAV, concluir
+  Frontend: menu "Monitoria" (/registros) — filtrar, escutar WAV, concluir
 
 Autenticação: header  Authorization: Bearer <token>
 

@@ -156,6 +156,23 @@ onMounted(async () => {
         </button>
       </form>
 
+      <section
+        v-if="audioUrl"
+        class="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p class="min-w-0 flex-1 truncate text-sm font-medium text-ink-700 dark:text-ink-300" :title="playingKey || undefined">
+          Reproduzindo: {{ playingKey }}
+        </p>
+        <audio class="w-full max-w-xl" controls autoplay :src="audioUrl" />
+        <button
+          class="btn-ghost shrink-0 border border-ink-200 dark:border-ink-700"
+          type="button"
+          @click="audioUrl = null; playingKey = null"
+        >
+          Fechar
+        </button>
+      </section>
+
       <div class="text-sm text-ink-500 dark:text-ink-400">
         Bucket: <span class="font-medium text-ink-800 dark:text-ink-200">{{ bucket || status.config?.bucket }}</span>
         <span v-if="status.config?.prefix"> · Prefixo: {{ status.config.prefix }}</span>
@@ -237,13 +254,6 @@ onMounted(async () => {
           {{ loadingMore ? 'Carregando...' : 'Carregar mais' }}
         </button>
       </div>
-    </section>
-
-    <section v-if="audioUrl" class="panel p-4">
-      <p class="mb-2 text-sm font-medium text-ink-700 dark:text-ink-300">
-        Reproduzindo: {{ playingKey }}
-      </p>
-      <audio class="w-full" controls autoplay :src="audioUrl" />
     </section>
   </div>
 </template>

@@ -54,7 +54,7 @@ const router = createRouter({
           path: 'registros',
           name: 'records',
           component: () => import('@/views/RecordsView.vue'),
-          meta: { title: 'Registros Parciais' },
+          meta: { title: 'Monitoria' },
         },
         {
           path: 'configuracoes/usuarios',

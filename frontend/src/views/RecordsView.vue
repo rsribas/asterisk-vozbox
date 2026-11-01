@@ -135,7 +135,7 @@ onMounted(() => loadRecords(true))
       <div class="mb-4">
         <h2 class="text-base font-semibold text-ink-900 dark:text-ink-50">Filtros</h2>
         <p class="mt-1 text-sm text-ink-500">
-          Registros enviados pelo Asterisk AGI para tratamento parcial.
+          Monitoria dos registros enviados pelo Asterisk AGI.
         </p>
       </div>
 
