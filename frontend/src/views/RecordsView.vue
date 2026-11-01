@@ -14,6 +14,7 @@ const RECORD_TYPE_OPTIONS: { value: PartialRecordType; label: string }[] = [
   { value: 5, label: 'Cartão crédito' },
   { value: 6, label: 'Boleto' },
   { value: 7, label: 'Copasa' },
+  { value: 8, label: 'Ficha nova' },
 ]
 
 const loading = ref(false)

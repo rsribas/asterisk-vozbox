@@ -4,7 +4,7 @@ import { Record, RecordStatus, RecordType } from '../models/Record';
 import { User } from '../models/User';
 
 /** Tipos válidos aceitos pelo integrador AGI / frontend */
-export const RECORD_TYPES: readonly RecordType[] = [1, 3, 4, 5, 6, 7];
+export const RECORD_TYPES: readonly RecordType[] = [1, 3, 4, 5, 6, 7, 8];
 
 export const RECORD_TYPE_LABELS: { [K in RecordType]: string } = {
   1: 'Cemig',
@@ -13,6 +13,7 @@ export const RECORD_TYPE_LABELS: { [K in RecordType]: string } = {
   5: 'Cartão crédito',
   6: 'Boleto',
   7: 'Copasa',
+  8: 'Ficha nova',
 };
 
 export interface CreateRecordInput {

@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS records (
   status                TINYINT UNSIGNED NOT NULL DEFAULT 1
     COMMENT '1 = pendente, 0 = concluído',
   type                  TINYINT UNSIGNED NOT NULL
-    COMMENT '1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa',
+    COMMENT '1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa, 8=ficha nova',
   userfield             VARCHAR(255)    NOT NULL DEFAULT ''
     COMMENT 'Identificador do arquivo WAV (parcial_records)',
   completed_by_user_id  INT UNSIGNED    NULL

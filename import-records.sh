@@ -8,7 +8,7 @@
 # Mapeamento:
 #   origem.content   → body.src
 #   origem.dst       → body.dst
-#   origem.status    → body.status
+#   origem.status    → body.status  (1 permanece 1; qualquer outro, ex. 2 → 0)
 #   origem.type      → body.type
 #   origem.userfield → body.userfield
 #
@@ -200,6 +200,12 @@ while IFS=$'\t' read -r content dst status type userfield || [[ -n "${content:-}
   [[ "${status}" == '\N' || -z "${status}" ]] && status='1'
   [[ "${type}" == '\N' ]] && type=''
   [[ "${userfield}" == '\N' ]] && userfield=''
+
+  # Destino só aceita 1=pendente | 0=concluído.
+  # Qualquer status de origem diferente de 1 (ex.: 2) vira 0.
+  if [[ "${status}" != "1" ]]; then
+    status='0'
+  fi
 
   if [[ -z "${type}" ]]; then
     echo "[${N}/${TOTAL}] PULO: type vazio (src=${content})"

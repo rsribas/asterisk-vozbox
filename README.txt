@@ -329,7 +329,7 @@ do Apache.
 
   POST   /api/records                       (AGI — sem JWT)
         Body: { "src", "dst", "type", "userfield", "status?" }
-        type: 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa
+        type: 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa, 8=ficha nova
         status: 1=pendente (padrão), 0=concluído
   GET    /api/records                       (JWT, paginação + filtros)
         Query: status, type, src, dst, limit, offset
@@ -350,7 +350,7 @@ Tabela records (banco da aplicação):
   id, src, dst, status, type, userfield, completed_by_user_id, created_at
 
   status : 1 = pendente | 0 = concluído
-  type   : 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa
+  type   : 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa, 8=ficha nova
   userfield : nome/caminho do arquivo WAV (sem ou com .wav)
   completed_by_user_id : usuário que pressionou "Concluir" (NULL se pendente)
 

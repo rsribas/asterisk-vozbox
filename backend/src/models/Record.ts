@@ -15,9 +15,9 @@ export type RecordStatus = 0 | 1;
 
 /**
  * Tipos de tratamento (parcial).
- * 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa
+ * 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa, 8=ficha nova
  */
-export type RecordType = 1 | 3 | 4 | 5 | 6 | 7;
+export type RecordType = 1 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /**
  * Registro recebido via API pelo integrador Asterisk AGI.

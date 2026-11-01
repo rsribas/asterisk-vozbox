@@ -86,8 +86,8 @@ export interface TodoPayload {
 /** Status: 1 = pendente, 0 = concluído */
 export type PartialRecordStatus = 0 | 1
 
-/** Tipo: 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa */
-export type PartialRecordType = 1 | 3 | 4 | 5 | 6 | 7
+/** Tipo: 1=cemig, 3=pix, 4=adm, 5=cartao credito, 6=boleto, 7=copasa, 8=ficha nova */
+export type PartialRecordType = 1 | 3 | 4 | 5 | 6 | 7 | 8
 
 export interface PartialRecordCompletedBy {
   id: number
