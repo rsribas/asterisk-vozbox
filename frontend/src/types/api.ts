@@ -63,6 +63,51 @@ export interface RankingRamalResponse {
   }
 }
 
+export interface GestaoMetricValue {
+  value: number | null
+  unit: 'seconds' | 'percent' | 'rate' | 'count' | 'score'
+  available: boolean
+  note: string
+}
+
+export interface GestaoIndicadoresResponse {
+  accountcode: string
+  ramal: string
+  data: string
+  slaSegundos: number
+  totais: {
+    totalChamadas: number
+    atendidas: number
+    naoAtendidas: number
+    busy: number
+    failed: number
+    somaBillsec: number
+    somaDuration: number
+    primeiraChamada: string | null
+    ultimaChamada: string | null
+    jornadaSegundos: number
+    idleSegundos: number
+  }
+  produtividade: {
+    tma: GestaoMetricValue
+    tme: GestaoMetricValue
+    taxaOcupacao: GestaoMetricValue
+    tempoOciosidade: GestaoMetricValue
+    cph: GestaoMetricValue
+  }
+  qualidade: {
+    fcr: GestaoMetricValue
+    sla: GestaoMetricValue
+    taxaAbandono: GestaoMetricValue
+    nps: GestaoMetricValue
+  }
+  conversao: {
+    taxaConversao: GestaoMetricValue
+    contactabilidade: GestaoMetricValue
+    taxaRecusa: GestaoMetricValue
+  }
+}
+
 export interface TodoItem {
   id: number
   userId: number

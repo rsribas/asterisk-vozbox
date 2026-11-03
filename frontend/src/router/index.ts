@@ -39,6 +39,12 @@ const router = createRouter({
           meta: { title: 'Ranking' },
         },
         {
+          path: 'gestao',
+          name: 'gestao',
+          component: () => import('@/views/GestaoView.vue'),
+          meta: { title: 'Gestão — Indicadores' },
+        },
+        {
           path: 'todos',
           name: 'todos',
           component: () => import('@/views/TodoListView.vue'),
@@ -55,6 +61,18 @@ const router = createRouter({
           name: 'records',
           component: () => import('@/views/RecordsView.vue'),
           meta: { title: 'Monitoria' },
+        },
+        {
+          path: 'documentos',
+          name: 'docs',
+          component: () => import('@/views/DocsView.vue'),
+          meta: { title: 'Documentos' },
+        },
+        {
+          path: 'perfil',
+          name: 'profile',
+          component: () => import('@/views/ProfileView.vue'),
+          meta: { title: 'Meu perfil' },
         },
         {
           path: 'configuracoes/usuarios',

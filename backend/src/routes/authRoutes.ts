@@ -13,4 +13,7 @@ authRoutes.post('/login', authController.login);
 /** Perfil do usuário autenticado (exige Bearer token) */
 authRoutes.get('/me', authMiddleware, authController.me);
 
+/** Alteração da própria senha */
+authRoutes.put('/password', authMiddleware, authController.changePassword);
+
 export { authRoutes };

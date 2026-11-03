@@ -11,6 +11,8 @@ const cdrRoutes = Router();
  */
 cdrRoutes.get('/dashboard/metrics', authMiddleware, cdrController.getMetrics);
 cdrRoutes.get('/ranking/ramais', authMiddleware, cdrController.getRanking);
+cdrRoutes.get('/gestao/ramais', authMiddleware, cdrController.listRamaisGestao);
+cdrRoutes.get('/gestao/indicadores', authMiddleware, cdrController.getGestaoIndicadores);
 cdrRoutes.get('/cdr', authMiddleware, cdrController.list);
 
 export { cdrRoutes };

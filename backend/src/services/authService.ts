@@ -128,3 +128,40 @@ export async function getProfile(userId: number): Promise<PublicUser> {
 
   return toPublicUser(user);
 }
+
+/**
+ * Altera a senha do próprio usuário autenticado.
+ * Exige a senha atual correta e nova senha com mínimo de 6 caracteres.
+ */
+export async function changePassword(
+  userId: number,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  if (!currentPassword || !newPassword) {
+    throw Object.assign(new Error('Senha atual e nova senha são obrigatórias'), { status: 400 });
+  }
+
+  if (newPassword.length < 6) {
+    throw Object.assign(new Error('A nova senha deve ter no mínimo 6 caracteres'), { status: 400 });
+  }
+
+  if (currentPassword === newPassword) {
+    throw Object.assign(new Error('A nova senha deve ser diferente da senha atual'), {
+      status: 400,
+    });
+  }
+
+  const user = await User.findByPk(userId);
+  if (!user || !user.isActive) {
+    throw Object.assign(new Error('Usuário não encontrado'), { status: 404 });
+  }
+
+  const passwordOk = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!passwordOk) {
+    throw Object.assign(new Error('Senha atual incorreta'), { status: 401 });
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+  await user.save();
+}

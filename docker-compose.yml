@@ -57,8 +57,13 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
       # URL base dos WAV parciais (campo userfield dos records)
       PARCIAL_RECORDS_URL: ${PARCIAL_RECORDS_URL:-http://127.0.0.1/parcial_records}
+      # Documentos Markdown (menu Documentos)
+      DOCS_DIR: /app/docs
     ports:
       - "${BACKEND_PUBLISH_PORT:-3000}:3000"
+    volumes:
+      # Persistência / edição dos .md via interface admin
+      - ./docs:/app/docs
     # Permite o container acessar o MySQL CDR na máquina host (Linux: host.docker.internal)
     extra_hosts:
       - "host.docker.internal:host-gateway"

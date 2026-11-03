@@ -305,9 +305,14 @@ do Apache.
   POST /api/auth/register
   POST /api/auth/login
   GET  /api/auth/me                         (JWT)
+  PUT  /api/auth/password                   (JWT) — altera a própria senha
+        Body: { "currentPassword", "newPassword" }
 
   GET  /api/dashboard/metrics               (JWT) — lê CDR remoto
   GET  /api/cdr                             (JWT, paginação + filtros) — CDR remoto
+  GET  /api/ranking/ramais                  (JWT) — accountcode 2.01
+  GET  /api/gestao/ramais?data=             (JWT) — ramais do dia (2.01)
+  GET  /api/gestao/indicadores?ramal=&data= (JWT) — KPIs por ramal/dia (2.01)
 
   GET    /api/todos                         (JWT)
   POST   /api/todos                         (JWT)
@@ -319,6 +324,13 @@ do Apache.
   POST   /api/users                         (JWT + admin)
   PUT    /api/users/:id                     (JWT + admin)
   DELETE /api/users/:id                     (JWT + admin)
+
+  GET    /api/docs                          (JWT) — lista .md
+  GET    /api/docs/:slug                    (JWT) — lê conteúdo
+  POST   /api/docs                          (JWT + admin) — cria
+  PUT    /api/docs/:slug                    (JWT + admin) — edita
+  DELETE /api/docs/:slug                    (JWT + admin) — remove
+        Arquivos em ./docs (Compose: volume ./docs → /app/docs)
 
   GET    /api/storage/status                (JWT)
   GET    /api/storage/objects               (JWT) — lista/busca no bucket

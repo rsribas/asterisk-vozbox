@@ -1,4 +1,5 @@
 import { Op, WhereOptions, fn, col, literal } from 'sequelize';
+import { sequelizeCdr } from '../config/database';
 import { Cdr } from '../models/Cdr';
 
 /** Limite máximo de registros por página (tabela CDR é massiva). */
@@ -293,6 +294,327 @@ export async function getRankingByRamal(
     periodo: {
       dataInicio: filters.dataInicio ?? null,
       dataFim: filters.dataFim ?? null,
+    },
+  };
+}
+
+export interface GestaoIndicadoresFilters {
+  ramal: string;
+  data: string;
+  /** Segundos para SLA (padrão 20) */
+  slaSegundos?: number;
+}
+
+export interface GestaoMetricValue {
+  value: number | null;
+  unit: 'seconds' | 'percent' | 'rate' | 'count' | 'score';
+  available: boolean;
+  note: string;
+}
+
+export interface GestaoIndicadoresResult {
+  accountcode: string;
+  ramal: string;
+  data: string;
+  slaSegundos: number;
+  totais: {
+    totalChamadas: number;
+    atendidas: number;
+    naoAtendidas: number;
+    busy: number;
+    failed: number;
+    somaBillsec: number;
+    somaDuration: number;
+    primeiraChamada: string | null;
+    ultimaChamada: string | null;
+    jornadaSegundos: number;
+    /** Tempo ocioso absoluto (jornada − SUM billsec) */
+    idleSegundos: number;
+  };
+  produtividade: {
+    tma: GestaoMetricValue;
+    tme: GestaoMetricValue;
+    taxaOcupacao: GestaoMetricValue;
+    /** Idle time — complemento da ocupação */
+    tempoOciosidade: GestaoMetricValue;
+    cph: GestaoMetricValue;
+  };
+  qualidade: {
+    fcr: GestaoMetricValue;
+    sla: GestaoMetricValue;
+    taxaAbandono: GestaoMetricValue;
+    nps: GestaoMetricValue;
+  };
+  conversao: {
+    taxaConversao: GestaoMetricValue;
+    contactabilidade: GestaoMetricValue;
+    taxaRecusa: GestaoMetricValue;
+  };
+}
+
+function unavailable(note: string, unit: GestaoMetricValue['unit'] = 'percent'): GestaoMetricValue {
+  return { value: null, unit, available: false, note };
+}
+
+function metric(
+  value: number | null,
+  unit: GestaoMetricValue['unit'],
+  note: string
+): GestaoMetricValue {
+  return {
+    value: value === null || !Number.isFinite(value) ? null : Math.round(value * 100) / 100,
+    unit,
+    available: value !== null && Number.isFinite(value),
+    note,
+  };
+}
+
+/**
+ * Lista ramais com ligações accountcode=2.01 no dia informado
+ * (valor entre aspas do clid).
+ */
+export async function listRamaisGestao(data: string): Promise<string[]> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+    throw Object.assign(new Error('Data inválida. Use YYYY-MM-DD'), { status: 400 });
+  }
+
+  const where: WhereOptions = {
+    accountcode: RANKING_ACCOUNTCODE,
+    clid: { [Op.like]: '%"%' },
+    calldate: {
+      [Op.gte]: new Date(data),
+      [Op.lte]: parseDataFim(data),
+    },
+  };
+
+  const rows = (await Cdr.findAll({
+    attributes: [[literal(RAMAL_FROM_CLID_SQL), 'ramal']],
+    where,
+    group: [literal(RAMAL_FROM_CLID_SQL) as unknown as string],
+    order: [[literal('ramal'), 'ASC']],
+    raw: true,
+  })) as unknown as Array<{ ramal: string }>;
+
+  return rows
+    .map((r) => String(r.ramal ?? '').trim())
+    .filter((r) => r.length > 0);
+}
+
+/**
+ * Indicadores de gestão por ramal + dia (somente accountcode 2.01).
+ *
+ * Calculáveis via CDR Asterisk:
+ * - TMA, TME, ocupação, CPH, SLA (ring≤N s), abandono (NO ANSWER), contactabilidade
+ *
+ * Indisponíveis sem CRM/pesquisa/códigos de resultado:
+ * - FCR, NPS, conversão, recusa formal
+ */
+export async function getGestaoIndicadores(
+  filters: GestaoIndicadoresFilters
+): Promise<GestaoIndicadoresResult> {
+  const ramal = filters.ramal?.trim();
+  if (!ramal) {
+    throw Object.assign(new Error('Informe o ramal'), { status: 400 });
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(filters.data)) {
+    throw Object.assign(new Error('Data inválida. Use YYYY-MM-DD'), { status: 400 });
+  }
+
+  const slaSegundos = Math.min(
+    Math.max(Number(filters.slaSegundos) || 20, 1),
+    300
+  );
+
+  const where: WhereOptions = {
+    accountcode: RANKING_ACCOUNTCODE,
+    calldate: {
+      [Op.gte]: new Date(filters.data),
+      [Op.lte]: parseDataFim(filters.data),
+    },
+    [Op.and]: [literal(`${RAMAL_FROM_CLID_SQL} = ${sequelizeCdr.escape(ramal)}`)],
+  };
+
+  const [row] = (await Cdr.findAll({
+    attributes: [
+      [fn('COUNT', literal('*')), 'totalChamadas'],
+      [
+        fn('SUM', literal(`CASE WHEN disposition = 'ANSWERED' THEN 1 ELSE 0 END`)),
+        'atendidas',
+      ],
+      [
+        fn('SUM', literal(`CASE WHEN disposition = 'NO ANSWER' THEN 1 ELSE 0 END`)),
+        'noAnswer',
+      ],
+      [fn('SUM', literal(`CASE WHEN disposition = 'BUSY' THEN 1 ELSE 0 END`)), 'busy'],
+      [fn('SUM', literal(`CASE WHEN disposition = 'FAILED' THEN 1 ELSE 0 END`)), 'failed'],
+      [
+        fn('AVG', literal(`CASE WHEN disposition = 'ANSWERED' THEN billsec ELSE NULL END`)),
+        'tma',
+      ],
+      [
+        fn(
+          'AVG',
+          literal(
+            `CASE WHEN disposition = 'ANSWERED' THEN GREATEST(duration - billsec, 0) ELSE NULL END`
+          )
+        ),
+        'tme',
+      ],
+      [
+        fn(
+          'SUM',
+          literal(
+            `CASE WHEN disposition = 'ANSWERED' AND GREATEST(duration - billsec, 0) <= ${slaSegundos} THEN 1 ELSE 0 END`
+          )
+        ),
+        'slaOk',
+      ],
+      [fn('SUM', literal(`COALESCE(billsec, 0)`)), 'somaBillsec'],
+      [fn('SUM', literal(`COALESCE(duration, 0)`)), 'somaDuration'],
+      [fn('MIN', col('calldate')), 'primeira'],
+      [fn('MAX', col('calldate')), 'ultima'],
+    ],
+    where,
+    raw: true,
+  })) as unknown as Array<{
+    totalChamadas: string | number | null;
+    atendidas: string | number | null;
+    noAnswer: string | number | null;
+    busy: string | number | null;
+    failed: string | number | null;
+    tma: string | number | null;
+    tme: string | number | null;
+    slaOk: string | number | null;
+    somaBillsec: string | number | null;
+    somaDuration: string | number | null;
+    primeira: Date | string | null;
+    ultima: Date | string | null;
+  }>;
+
+  const totalChamadas = Number(row?.totalChamadas ?? 0);
+  const atendidas = Number(row?.atendidas ?? 0);
+  const noAnswer = Number(row?.noAnswer ?? 0);
+  const busy = Number(row?.busy ?? 0);
+  const failed = Number(row?.failed ?? 0);
+  const somaBillsec = Number(row?.somaBillsec ?? 0);
+  const somaDuration = Number(row?.somaDuration ?? 0);
+  const slaOk = Number(row?.slaOk ?? 0);
+
+  const primeira = row?.primeira ? new Date(row.primeira) : null;
+  const ultima = row?.ultima ? new Date(row.ultima) : null;
+  let jornadaSegundos = 0;
+  if (primeira && ultima) {
+    jornadaSegundos = Math.max(0, Math.floor((ultima.getTime() - primeira.getTime()) / 1000));
+  }
+
+  const tmaRaw = row?.tma !== null && row?.tma !== undefined ? Number(row.tma) : null;
+  const tmeRaw = row?.tme !== null && row?.tme !== undefined ? Number(row.tme) : null;
+
+  // Ocupação: tempo em conversa / jornada observada no dia (1ª→última chamada)
+  let ocupacao: number | null = null;
+  if (jornadaSegundos > 0) {
+    ocupacao = (somaBillsec / jornadaSegundos) * 100;
+  }
+
+  // Idle time: jornada − tempo falando (billsec). Complemento da ocupação.
+  const idleSegundos =
+    jornadaSegundos > 0 ? Math.max(0, jornadaSegundos - somaBillsec) : 0;
+  let idlePercent: number | null = null;
+  if (jornadaSegundos > 0) {
+    idlePercent = (idleSegundos / jornadaSegundos) * 100;
+  }
+
+  // CPH: chamadas / horas de jornada observada
+  let cph: number | null = null;
+  if (jornadaSegundos > 0) {
+    cph = totalChamadas / (jornadaSegundos / 3600);
+  } else if (totalChamadas > 0) {
+    cph = totalChamadas; // tudo no mesmo instante → 1 “hora” simbólica
+  }
+
+  const contactabilidade = totalChamadas > 0 ? (atendidas / totalChamadas) * 100 : null;
+  const abandono = totalChamadas > 0 ? (noAnswer / totalChamadas) * 100 : null;
+  // SLA outbound aproximado: % das atendidas com ring time ≤ limiar
+  const sla = atendidas > 0 ? (slaOk / atendidas) * 100 : null;
+
+  return {
+    accountcode: RANKING_ACCOUNTCODE,
+    ramal,
+    data: filters.data,
+    slaSegundos,
+    totais: {
+      totalChamadas,
+      atendidas,
+      naoAtendidas: totalChamadas - atendidas,
+      busy,
+      failed,
+      somaBillsec,
+      somaDuration,
+      primeiraChamada: primeira ? primeira.toISOString() : null,
+      ultimaChamada: ultima ? ultima.toISOString() : null,
+      jornadaSegundos,
+      idleSegundos,
+    },
+    produtividade: {
+      tma: metric(
+        atendidas > 0 ? tmaRaw : null,
+        'seconds',
+        'AVG(billsec) das chamadas ANSWERED — tempo médio de conversa'
+      ),
+      tme: metric(
+        atendidas > 0 ? tmeRaw : null,
+        'seconds',
+        'AVG(duration − billsec) nas ANSWERED — tempo médio de toque/espera até atender'
+      ),
+      taxaOcupacao: metric(
+        ocupacao,
+        'percent',
+        'SUM(billsec) ÷ jornada (1ª→última chamada do dia). Sem login/logout de agente no CDR.'
+      ),
+      tempoOciosidade: metric(
+        jornadaSegundos > 0 ? idleSegundos : null,
+        'seconds',
+        idlePercent !== null
+          ? `Idle time = jornada − SUM(billsec). Equivale a ${idlePercent.toFixed(1)}% da jornada observada.`
+          : 'Idle time = jornada − SUM(billsec). Sem jornada observável no dia.'
+      ),
+      cph: metric(
+        cph,
+        'rate',
+        'Total de chamadas ÷ horas entre a 1ª e a última do dia no ramal'
+      ),
+    },
+    qualidade: {
+      fcr: unavailable(
+        'FCR exige código de resolução no CRM/userfield — não disponível no CDR Asterisk'
+      ),
+      sla: metric(
+        sla,
+        'percent',
+        `% das ANSWERED com (duration−billsec) ≤ ${slaSegundos}s (proxy de SLA para discador)`
+      ),
+      taxaAbandono: metric(
+        abandono,
+        'percent',
+        '% de NO ANSWER sobre o total (proxy de abandono/não completada no outbound)'
+      ),
+      nps: unavailable(
+        'NPS exige pesquisa pós-atendimento — não há score no CDR',
+        'score'
+      ),
+    },
+    conversao: {
+      taxaConversao: unavailable(
+        'Conversão exige resultado de venda/agendamento — não está no CDR'
+      ),
+      contactabilidade: metric(
+        contactabilidade,
+        'percent',
+        '% ANSWERED / total — conseguiu falar com alguém no destino'
+      ),
+      taxaRecusa: unavailable(
+        'Recusa formal (não ligar mais) exige tipificação — BUSY ≠ recusa comercial'
+      ),
     },
   };
 }

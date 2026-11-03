@@ -71,3 +71,31 @@ export async function me(req: Request, res: Response): Promise<void> {
     res.status(getErrorStatus(error)).json({ message: getErrorMessage(error) });
   }
 }
+
+/**
+ * PUT /api/auth/password — altera a senha do usuário autenticado
+ * Body: { currentPassword, newPassword }
+ */
+export async function changePassword(req: Request, res: Response): Promise<void> {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Não autenticado' });
+      return;
+    }
+
+    const { currentPassword, newPassword } = req.body as {
+      currentPassword?: string;
+      newPassword?: string;
+    };
+
+    await authService.changePassword(
+      req.user.id,
+      currentPassword ?? '',
+      newPassword ?? ''
+    );
+
+    res.status(200).json({ message: 'Senha alterada com sucesso' });
+  } catch (error) {
+    res.status(getErrorStatus(error)).json({ message: getErrorMessage(error) });
+  }
+}

@@ -70,6 +70,65 @@ export async function getRanking(req: Request, res: Response): Promise<void> {
 }
 
 /**
+ * GET /api/gestao/ramais?data=YYYY-MM-DD
+ * Ramais com ligações accountcode=2.01 no dia.
+ */
+export async function listRamaisGestao(req: Request, res: Response): Promise<void> {
+  try {
+    if (!(await assertCdrReady(res))) return;
+
+    const { data } = req.query as { data?: string };
+    if (!data) {
+      res.status(400).json({ message: 'Informe a data (YYYY-MM-DD)' });
+      return;
+    }
+
+    const ramais = await cdrService.listRamaisGestao(data);
+    res.status(200).json({ data: ramais, accountcode: cdrService.RANKING_ACCOUNTCODE });
+  } catch (error) {
+    const status =
+      typeof error === 'object' && error !== null && 'status' in error
+        ? Number((error as { status?: number }).status) || 500
+        : 500;
+    res.status(status).json({ message: getErrorMessage(error) });
+  }
+}
+
+/**
+ * GET /api/gestao/indicadores?ramal=&data=&slaSegundos=
+ * Indicadores de gestão por ramal + dia (accountcode 2.01).
+ */
+export async function getGestaoIndicadores(req: Request, res: Response): Promise<void> {
+  try {
+    if (!(await assertCdrReady(res))) return;
+
+    const { ramal, data, slaSegundos } = req.query as {
+      ramal?: string;
+      data?: string;
+      slaSegundos?: string;
+    };
+
+    if (!ramal?.trim() || !data) {
+      res.status(400).json({ message: 'Informe ramal e data (YYYY-MM-DD)' });
+      return;
+    }
+
+    const result = await cdrService.getGestaoIndicadores({
+      ramal,
+      data,
+      slaSegundos: slaSegundos !== undefined ? Number(slaSegundos) : undefined,
+    });
+    res.status(200).json(result);
+  } catch (error) {
+    const status =
+      typeof error === 'object' && error !== null && 'status' in error
+        ? Number((error as { status?: number }).status) || 500
+        : 500;
+    res.status(status).json({ message: getErrorMessage(error) });
+  }
+}
+
+/**
  * GET /api/cdr
  * Query: dataInicio, dataFim, src, dst, disposition, limit, offset
  */

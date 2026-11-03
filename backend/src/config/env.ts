@@ -1,3 +1,4 @@
+import path from 'path';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -11,6 +12,15 @@ function requireEnv(name: string, fallback?: string): string {
     throw new Error(`Variável de ambiente obrigatória ausente: ${name}`);
   }
   return value;
+}
+
+/** Diretório dos Markdowns. Docker: /app/docs | local: <repo>/docs */
+function resolveDocsDir(): string {
+  if (process.env.DOCS_DIR && process.env.DOCS_DIR.trim()) {
+    return path.resolve(process.env.DOCS_DIR.trim());
+  }
+  // backend/ → raiz do repo → docs/
+  return path.resolve(process.cwd(), '..', 'docs');
 }
 
 export const env = {
@@ -49,4 +59,7 @@ export const env = {
    * Ex.: http://192.168.1.50/parcial_records/
    */
   parcialRecordsUrl: (process.env.PARCIAL_RECORDS_URL ?? '').replace(/\/$/, ''),
+
+  /** Pasta dos documentos Markdown (leitura/escrita via API) */
+  docsDir: resolveDocsDir(),
 } as const;

@@ -5,6 +5,7 @@ import { todoRoutes } from './todoRoutes';
 import { userRoutes } from './userRoutes';
 import { storageRoutes } from './storageRoutes';
 import { recordRoutes } from './recordRoutes';
+import { docsRoutes } from './docsRoutes';
 import { isCdrAvailable } from '../config/database';
 import { env } from '../config/env';
 
@@ -43,5 +44,8 @@ routes.use('/users', userRoutes);
 
 /** Armazenamento S3 (gravações) */
 routes.use('/storage', storageRoutes);
+
+/** Documentos Markdown (leitura: JWT; escrita: admin) */
+routes.use('/docs', docsRoutes);
 
 export { routes };

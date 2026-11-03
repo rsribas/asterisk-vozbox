@@ -38,8 +38,10 @@ const navItems = computed<NavItem[]>(() => {
     { name: 'dashboard', label: 'Dashboard', short: 'Db', to: '/dashboard' },
     { name: 'cdr', label: 'Consulta CDR', short: 'CDR', to: '/cdr' },
     { name: 'ranking', label: 'Ranking', short: 'Rk', to: '/ranking' },
+    { name: 'gestao', label: 'Gestão', short: 'Ge', to: '/gestao' },
     { name: 'recordings', label: 'Gravações', short: 'Gr', to: '/gravacoes' },
     { name: 'records', label: 'Monitoria', short: 'Mo', to: '/registros' },
+    { name: 'docs', label: 'Documentos', short: 'Dc', to: '/documentos' },
     { name: 'todos', label: 'Lembretes', short: 'Lm', to: '/todos' },
   ]
 
@@ -214,10 +216,30 @@ async function logout() {
     </nav>
 
     <div class="space-y-2 border-t border-white/10 px-2 py-4">
-      <div v-if="!isCollapsed" class="truncate px-2">
+      <RouterLink
+        v-if="!isCollapsed"
+        to="/perfil"
+        class="block truncate rounded-md px-2 py-1.5 transition hover:bg-white/5"
+        :class="activeName === 'profile' ? 'bg-white/10' : ''"
+        title="Meu perfil"
+      >
         <p class="truncate text-sm font-semibold text-white">{{ auth.user?.name }}</p>
         <p class="truncate text-xs text-ink-400">{{ auth.user?.email }}</p>
-      </div>
+        <p class="mt-1 text-xs text-brand-300">Meu perfil</p>
+      </RouterLink>
+      <RouterLink
+        v-else
+        to="/perfil"
+        class="flex items-center justify-center rounded-md px-2 py-2 text-xs font-semibold tracking-wide transition"
+        :class="
+          activeName === 'profile'
+            ? 'bg-brand-600 text-white'
+            : 'text-ink-300 hover:bg-white/5 hover:text-white'
+        "
+        title="Meu perfil"
+      >
+        Pf
+      </RouterLink>
 
       <button
         v-if="!forceExpanded"

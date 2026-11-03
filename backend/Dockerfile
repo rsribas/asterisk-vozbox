@@ -30,6 +30,9 @@ COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 
+# Pasta de documentos Markdown (volume Compose monta ./docs aqui)
+RUN mkdir -p /app/docs && chown -R node:node /app/docs
+
 EXPOSE 3000
 
 USER node
