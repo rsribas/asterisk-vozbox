@@ -7,6 +7,7 @@ export interface CdrFilterModel {
   src: string
   dst: string
   disposition: string
+  accountcode: string
 }
 
 const props = defineProps<{
@@ -48,7 +49,7 @@ function onReset() {
     class="panel p-5"
     @submit.prevent="onSubmit"
   >
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       <div>
         <label class="label-field" for="dataInicio">Data início</label>
         <input id="dataInicio" v-model="local.dataInicio" class="input-field" type="date" />
@@ -81,6 +82,18 @@ function onReset() {
           <option value="BUSY">Ocupado</option>
           <option value="FAILED">Falhou</option>
           <option value="CONGESTION">Congestionamento</option>
+        </select>
+      </div>
+      <div>
+        <label class="label-field" for="accountcode">Accountcode</label>
+        <select id="accountcode" v-model="local.accountcode" class="input-field">
+          <option value="">Todos</option>
+          <option value="1">1 — Entrada</option>
+          <option value="1.01">1.01 — Entrada telemarketing</option>
+          <option value="2">2 — Saída</option>
+          <option value="2.01">2.01 — Saída telemarketing</option>
+          <option value="9">9 — Interna</option>
+          <option value="outras">Outras</option>
         </select>
       </div>
     </div>

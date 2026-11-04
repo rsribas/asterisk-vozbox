@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CdrRecord } from '@/types/api'
 import {
+  accountcodeLabel,
   dispositionStyle,
   extractRamalFromClid,
   formatDateTime,
@@ -22,6 +23,7 @@ defineProps<{
             <th class="px-4 py-3 font-semibold">Data/Hora</th>
             <th class="px-4 py-3 font-semibold">Origem</th>
             <th class="px-4 py-3 font-semibold">Destino</th>
+            <th class="px-4 py-3 font-semibold">Accountcode</th>
             <th class="px-4 py-3 font-semibold">Status</th>
             <th class="px-4 py-3 font-semibold">Duração</th>
             <th class="px-4 py-3 font-semibold">Conversa</th>
@@ -30,10 +32,10 @@ defineProps<{
         </thead>
         <tbody>
           <tr v-if="loading">
-            <td colspan="7" class="px-4 py-10 text-center text-ink-500">Carregando CDR...</td>
+            <td colspan="8" class="px-4 py-10 text-center text-ink-500">Carregando CDR...</td>
           </tr>
           <tr v-else-if="rows.length === 0">
-            <td colspan="7" class="px-4 py-10 text-center text-ink-500">
+            <td colspan="8" class="px-4 py-10 text-center text-ink-500">
               Nenhum registro encontrado para os filtros informados.
             </td>
           </tr>
@@ -48,6 +50,14 @@ defineProps<{
               {{ extractRamalFromClid(row.clid) || row.src || '—' }}
             </td>
             <td class="px-4 py-3">{{ row.dst || '—' }}</td>
+            <td class="px-4 py-3">
+              <span
+                class="inline-flex rounded px-2 py-0.5 text-xs font-semibold bg-ink-100 text-ink-700 dark:bg-ink-800 dark:text-ink-200"
+                :title="row.accountcode || undefined"
+              >
+                {{ accountcodeLabel(row.accountcode) }}
+              </span>
+            </td>
             <td class="px-4 py-3">
               <span
                 class="inline-flex rounded px-2 py-0.5 text-xs font-semibold"

@@ -130,21 +130,24 @@ export async function getGestaoIndicadores(req: Request, res: Response): Promise
 
 /**
  * GET /api/cdr
- * Query: dataInicio, dataFim, src, dst, disposition, limit, offset
+ * Query: dataInicio, dataFim, src, dst, disposition, accountcode, limit, offset
+ * accountcode: 1 | 1.01 | 2 | 2.01 | 9 | outras
  */
 export async function list(req: Request, res: Response): Promise<void> {
   try {
     if (!(await assertCdrReady(res))) return;
 
-    const { dataInicio, dataFim, src, dst, disposition, limit, offset } = req.query as {
-      dataInicio?: string;
-      dataFim?: string;
-      src?: string;
-      dst?: string;
-      disposition?: string;
-      limit?: string;
-      offset?: string;
-    };
+    const { dataInicio, dataFim, src, dst, disposition, accountcode, limit, offset } =
+      req.query as {
+        dataInicio?: string;
+        dataFim?: string;
+        src?: string;
+        dst?: string;
+        disposition?: string;
+        accountcode?: string;
+        limit?: string;
+        offset?: string;
+      };
 
     const result = await cdrService.listCdr({
       dataInicio,
@@ -152,6 +155,7 @@ export async function list(req: Request, res: Response): Promise<void> {
       src,
       dst,
       disposition,
+      accountcode,
       limit: limit !== undefined ? Number(limit) : undefined,
       offset: offset !== undefined ? Number(offset) : undefined,
     });

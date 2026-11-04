@@ -22,6 +22,7 @@ const filters = reactive<CdrFilterModel>({
   src: '',
   dst: '',
   disposition: '',
+  accountcode: '',
 })
 
 async function loadCdr(resetPage = false) {
@@ -37,6 +38,7 @@ async function loadCdr(resetPage = false) {
       src: filters.src || undefined,
       dst: filters.dst || undefined,
       disposition: filters.disposition || undefined,
+      accountcode: filters.accountcode || undefined,
       limit: PAGE_SIZE,
       offset: (page.value - 1) * PAGE_SIZE,
     })
@@ -60,6 +62,7 @@ function resetFilters() {
   filters.src = ''
   filters.dst = ''
   filters.disposition = ''
+  filters.accountcode = ''
   void loadCdr(true)
 }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   createTodo,
   deleteTodo,
@@ -10,11 +11,17 @@ import {
 import type { TodoItem } from '@/types/api'
 import { formatDateTime } from '@/utils/format'
 
+const route = useRoute()
+
 const loading = ref(false)
 const saving = ref(false)
 const error = ref<string | null>(null)
 const todos = ref<TodoItem[]>([])
-const filter = ref<'all' | 'pending' | 'done'>('all')
+const filter = ref<'all' | 'pending' | 'done'>(
+  route.query.filter === 'pending' || route.query.filter === 'done'
+    ? route.query.filter
+    : 'all'
+)
 const editingId = ref<number | null>(null)
 
 const form = reactive({

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import PaginationBar from '@/components/PaginationBar.vue'
 import { completeRecord, fetchRecords } from '@/services/recordService'
 import type { PartialRecordItem, PartialRecordStatus, PartialRecordType } from '@/types/api'
 import { formatDateTime } from '@/utils/format'
 
 const PAGE_SIZE = 20
+const route = useRoute()
 
 const RECORD_TYPE_OPTIONS: { value: PartialRecordType; label: string }[] = [
   { value: 1, label: 'Cemig' },
@@ -28,8 +30,11 @@ const totalPages = ref(0)
 const playingId = ref<number | null>(null)
 const audioUrl = ref<string | null>(null)
 
+const initialStatus =
+  route.query.status === '0' || route.query.status === '1' ? route.query.status : ''
+
 const filters = reactive({
-  status: '' as '' | '0' | '1',
+  status: initialStatus as '' | '0' | '1',
   type: '' as '' | `${PartialRecordType}`,
   src: '',
   dst: '',

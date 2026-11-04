@@ -30,6 +30,29 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat('pt-BR').format(value || 0)
 }
 
+/**
+ * Rótulo amigável do accountcode do Asterisk.
+ * 1=entrada, 1.01=entrada telemarketing, 2=saída, 2.01=saída telemarketing,
+ * 9=interna, demais=outras.
+ */
+export function accountcodeLabel(accountcode: string | null | undefined): string {
+  const key = (accountcode || '').trim()
+  switch (key) {
+    case '1':
+      return 'Entrada'
+    case '1.01':
+      return 'Entrada telemarketing'
+    case '2':
+      return 'Saída'
+    case '2.01':
+      return 'Saída telemarketing'
+    case '9':
+      return 'Interna'
+    default:
+      return key ? `Outras (${key})` : 'Outras'
+  }
+}
+
 /** Cor/rótulo visual para disposition do Asterisk. */
 export function dispositionStyle(disposition: string): { label: string; className: string } {
   const key = (disposition || '').toUpperCase()

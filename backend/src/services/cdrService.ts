@@ -6,12 +6,20 @@ import { Cdr } from '../models/Cdr';
 export const CDR_MAX_LIMIT = 100;
 export const CDR_DEFAULT_LIMIT = 20;
 
+/** Accountcodes conhecidos na consulta CDR */
+export const CDR_KNOWN_ACCOUNTCODES = ['1', '1.01', '2', '2.01', '9'] as const;
+
+/** Valor especial do filtro: qualquer accountcode fora da lista conhecida */
+export const CDR_ACCOUNTCODE_OUTRAS = 'outras';
+
 export interface CdrListFilters {
   dataInicio?: string;
   dataFim?: string;
   src?: string;
   dst?: string;
   disposition?: string;
+  /** Exact: 1 | 1.01 | 2 | 2.01 | 9 | outras */
+  accountcode?: string;
   limit?: number;
   offset?: number;
 }
@@ -67,8 +75,11 @@ function buildCdrWhere(filters: {
   src?: string;
   dst?: string;
   disposition?: string;
+  accountcode?: string;
 }): WhereOptions {
   const where: WhereOptions = {};
+  /** Condições compostas (Op.or) entram em Op.and para não se sobrescreverem. */
+  const andConditions: WhereOptions[] = [];
 
   if (filters.dataInicio || filters.dataFim) {
     const calldateFilter: Record<string | symbol, Date> = {};
@@ -91,7 +102,7 @@ function buildCdrWhere(filters: {
     // - ramal entre aspas do clid: "1001" <...>
     // - número do caller id entre <>: "Nome" <1001>
     // - clid puro começando pelo termo
-    Object.assign(where, {
+    andConditions.push({
       [Op.or]: [
         { src: { [Op.like]: `${term}%` } },
         { clid: { [Op.like]: `%"${term}%` } },
@@ -107,6 +118,28 @@ function buildCdrWhere(filters: {
 
   if (filters.disposition?.trim()) {
     Object.assign(where, { disposition: filters.disposition.trim().toUpperCase() });
+  }
+
+  const accountcode = filters.accountcode?.trim();
+  if (accountcode) {
+    if (accountcode === CDR_ACCOUNTCODE_OUTRAS) {
+      // Qualquer valor fora dos códigos mapeados (inclui vazio/NULL)
+      andConditions.push({
+        [Op.or]: [
+          { accountcode: { [Op.notIn]: [...CDR_KNOWN_ACCOUNTCODES] } },
+          { accountcode: { [Op.is]: null } },
+          { accountcode: '' },
+        ],
+      });
+    } else if ((CDR_KNOWN_ACCOUNTCODES as readonly string[]).includes(accountcode)) {
+      Object.assign(where, { accountcode });
+    }
+  }
+
+  if (andConditions.length === 1) {
+    Object.assign(where, andConditions[0]);
+  } else if (andConditions.length > 1) {
+    Object.assign(where, { [Op.and]: andConditions });
   }
 
   return where;

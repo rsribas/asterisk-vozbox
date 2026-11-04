@@ -44,6 +44,8 @@ export interface CdrFilters {
   src?: string
   dst?: string
   disposition?: string
+  /** 1 | 1.01 | 2 | 2.01 | 9 | outras */
+  accountcode?: string
   limit?: number
   offset?: number
 }
