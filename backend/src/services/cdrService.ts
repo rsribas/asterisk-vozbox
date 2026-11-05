@@ -51,13 +51,26 @@ export interface DashboardFilters {
   dataFim?: string;
 }
 
-/** Converte data final YYYY-MM-DD para o fim do dia (23:59:59.999). */
-function parseDataFim(dataFim: string): Date {
-  const fim = new Date(dataFim);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dataFim)) {
-    fim.setHours(23, 59, 59, 999);
+/**
+ * Offset fixo de Brasília (Brasil sem horário de verão desde 2019).
+ * Usado nos filtros de calldate para bater com o DATETIME do Asterisk.
+ */
+const BRAZIL_OFFSET = '-03:00';
+
+/** Converte YYYY-MM-DD para início do dia em Brasília (00:00:00.000-03:00). */
+function parseDataInicio(dataInicio: string): Date {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dataInicio)) {
+    return new Date(`${dataInicio}T00:00:00.000${BRAZIL_OFFSET}`);
   }
-  return fim;
+  return new Date(dataInicio);
+}
+
+/** Converte YYYY-MM-DD para o fim do dia em Brasília (23:59:59.999-03:00). */
+function parseDataFim(dataFim: string): Date {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dataFim)) {
+    return new Date(`${dataFim}T23:59:59.999${BRAZIL_OFFSET}`);
+  }
+  return new Date(dataFim);
 }
 
 /** Escapa curingas do LIKE para o termo digitado pelo usuário. */
@@ -85,7 +98,7 @@ function buildCdrWhere(filters: {
     const calldateFilter: Record<string | symbol, Date> = {};
 
     if (filters.dataInicio) {
-      calldateFilter[Op.gte] = new Date(filters.dataInicio);
+      calldateFilter[Op.gte] = parseDataInicio(filters.dataInicio);
     }
     if (filters.dataFim) {
       calldateFilter[Op.lte] = parseDataFim(filters.dataFim);
@@ -292,7 +305,7 @@ export async function getRankingByRamal(
   if (filters.dataInicio || filters.dataFim) {
     const calldateFilter: Record<string | symbol, Date> = {};
     if (filters.dataInicio) {
-      calldateFilter[Op.gte] = new Date(filters.dataInicio);
+      calldateFilter[Op.gte] = parseDataInicio(filters.dataInicio);
     }
     if (filters.dataFim) {
       calldateFilter[Op.lte] = parseDataFim(filters.dataFim);
@@ -415,7 +428,7 @@ export async function listRamaisGestao(data: string): Promise<string[]> {
     accountcode: RANKING_ACCOUNTCODE,
     clid: { [Op.like]: '%"%' },
     calldate: {
-      [Op.gte]: new Date(data),
+      [Op.gte]: parseDataInicio(data),
       [Op.lte]: parseDataFim(data),
     },
   };
@@ -461,7 +474,7 @@ export async function getGestaoIndicadores(
   const where: WhereOptions = {
     accountcode: RANKING_ACCOUNTCODE,
     calldate: {
-      [Op.gte]: new Date(filters.data),
+      [Op.gte]: parseDataInicio(filters.data),
       [Op.lte]: parseDataFim(filters.data),
     },
     [Op.and]: [literal(`${RAMAL_FROM_CLID_SQL} = ${sequelizeCdr.escape(ramal)}`)],

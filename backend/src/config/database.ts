@@ -28,11 +28,19 @@ export const sequelize = new Sequelize(env.db.name, env.db.user, env.db.password
 
 /**
  * MySQL remoto do CDR Asterisk (somente consultas).
+ *
+ * O Asterisk grava calldate em DATETIME no horário de Brasília (sem TZ).
+ * Sem timezone aqui, o Sequelize assume UTC e a API/UI ficam −3h.
  */
 export const sequelizeCdr = new Sequelize(env.cdrDb.name, env.cdrDb.user, env.cdrDb.password, {
   ...commonOptions,
   host: env.cdrDb.host,
   port: env.cdrDb.port,
+  timezone: '-03:00',
+  dialectOptions: {
+    // mysql2: interpreta DATETIME do servidor no fuso de Brasília
+    timezone: '-03:00',
+  },
   define: {
     underscored: false,
     timestamps: false,

@@ -11,12 +11,27 @@ export function formatDuration(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-/** Formata data/hora ISO para exibição pt-BR. */
+/** Fuso padrão da operação (CDR Asterisk e exibição). */
+const BRAZIL_TIME_ZONE = 'America/Sao_Paulo'
+
+/**
+ * Formata data/hora para exibição pt-BR no fuso de Brasília.
+ * Aceita ISO (com Z) ou DATETIME MySQL sem timezone (`YYYY-MM-DD HH:mm:ss`).
+ */
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
-  const date = new Date(value)
+
+  const raw = value.trim()
+  // DATETIME do MySQL/Asterisk sem TZ → interpreta como horário de Brasília
+  const normalized = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(raw) && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(raw)
+    ? raw.replace(' ', 'T') + '-03:00'
+    : raw
+
+  const date = new Date(normalized)
   if (Number.isNaN(date.getTime())) return '—'
+
   return date.toLocaleString('pt-BR', {
+    timeZone: BRAZIL_TIME_ZONE,
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

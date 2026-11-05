@@ -24,6 +24,7 @@ FROM node:22-bookworm-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV TZ=America/Sao_Paulo
 
 # Copia artefatos já instalados/pruned do builder (evita segundo npm ci)
 COPY --from=builder /app/package.json ./package.json

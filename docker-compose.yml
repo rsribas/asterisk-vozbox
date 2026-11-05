@@ -39,6 +39,8 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: ${NODE_ENV:-production}
+      # Horário de Brasília — alinha Date/filtros com o DATETIME do CDR Asterisk
+      TZ: America/Sao_Paulo
       PORT: ${BACKEND_PORT:-3000}
       # Banco da aplicação (container mysql)
       DB_HOST: mysql
