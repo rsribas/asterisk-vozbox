@@ -175,3 +175,37 @@ export interface PartialRecordFilters {
   limit?: number
   offset?: number
 }
+
+/** Códigos de facilidade PABX: 1=entrada, 2=saída (ponto); extensível. */
+export type FacilidadeCode = 1 | 2
+
+export interface FacilidadeItem {
+  id: number
+  extension: string
+  code: FacilidadeCode
+  codeLabel: string
+  uniqueid: string | null
+  createdAt: string
+}
+
+export interface FacilidadeListResponse {
+  data: FacilidadeItem[]
+  pagination: {
+    total: number
+    limit: number
+    offset: number
+    page: number
+    totalPages: number
+  }
+}
+
+export interface FacilidadeFilters {
+  extension?: string
+  /** Um código ou lista "1,2" */
+  code?: string
+  dataInicio?: string
+  dataFim?: string
+  limit?: number
+  offset?: number
+}
+

@@ -1,5 +1,6 @@
 -- =============================================================================
--- Schema do banco da APLICAÇÃO (users + todos + storage_configs + records)
+-- Schema do banco da APLICAÇÃO
+-- (users + todos + storage_configs + records + facilidades)
 -- O CDR NÃO fica neste banco — ele é consultado remotamente (CDR_DB_*).
 -- =============================================================================
 -- Uso:
@@ -122,4 +123,25 @@ CREATE TABLE IF NOT EXISTS records (
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci
   COMMENT='Registros AGI para tratamento (parcial)';
+
+-- -----------------------------------------------------------------------------
+-- Tabela: facilidades
+-- Eventos de códigos de facilidade do PABX (AGI). Ver também 006_facilidades.sql.
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS facilidades (
+  id          INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+  extension   VARCHAR(32)      NOT NULL COMMENT 'Ramal (CALLERID)',
+  code        TINYINT UNSIGNED NOT NULL
+    COMMENT '1=entrada (ponto), 2=saida (ponto); futuros códigos PABX',
+  uniqueid    VARCHAR(64)      NULL COMMENT 'agi_uniqueid quando disponível',
+  created_at  DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  PRIMARY KEY (id),
+  KEY idx_facilidades_extension_created (extension, created_at),
+  KEY idx_facilidades_created (created_at),
+  KEY idx_facilidades_code_created (code, created_at)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci
+  COMMENT='Eventos de facilidade PABX (ponto e futuros códigos)';
 

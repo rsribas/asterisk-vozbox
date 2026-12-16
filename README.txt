@@ -351,6 +351,15 @@ do Apache.
   Áudio: PARCIAL_RECORDS_URL + "/" + userfield (+ .wav se necessário)
   Frontend: menu "Monitoria" (/registros) — filtrar, escutar WAV, concluir
 
+  POST   /api/facilidade                    (AGI — sem JWT)
+        Body: { "extension", "code", "uniqueid?" }
+        code: 1=entrada (ponto), 2=saida (ponto); extensível para futuros códigos PABX
+  GET    /api/facilidade                    (JWT, paginação + filtros)
+        Query: extension, code (ex. 1 ou 1,2), dataInicio, dataFim, limit, offset
+  GET    /api/facilidade/folha-ponto/pdf    (JWT)
+        Query: extension?, dataInicio, dataFim — PDF Folha de Ponto (codes 1 e 2)
+  Frontend: Gestão → aba "Folha de Ponto"
+
 Autenticação: header  Authorization: Bearer <token>
 
 
@@ -431,7 +440,32 @@ Variável de áudio (raiz .env e backend/.env):
   PARCIAL_RECORDS_URL=http://192.168.1.50/parcial_records
 
 
+--------------------------------------------------------------------------------
+5.2) FACILIDADES PABX (AGI → API → FOLHA DE PONTO)
+--------------------------------------------------------------------------------
 
+Tabela facilidades (banco da aplicação):
+  id, extension, code, uniqueid, created_at
+
+  code : 1 = entrada (ponto) | 2 = saída (ponto)
+         (mesma API/tabela para futuros códigos do PABX)
+
+Ingestão pelo Asterisk AGI (sem JWT — rede interna):
+
+  curl -X POST http://localhost:3000/api/facilidade \
+    -H "Content-Type: application/json" \
+    -d '{"extension":"1001","code":1,"uniqueid":"1712345678.1"}'
+
+Dialplan sugerido: *91 = entrada, *92 = saída
+  Exemplo: integrations/asterisk/extensions-facilidade.conf.snippet
+  AGI:     integrations/asterisk/facilidade.agi
+
+Upgrade em base já existente:
+
+  docker compose exec -T mysql mysql -uvozbox -pvozbox_secret vozbox \
+    < backend/src/database/migrations/006_facilidades.sql
+
+Frontend: Gestão → aba Folha de Ponto (filtros + Gerar PDF)
 
 
 --------------------------------------------------------------------------------

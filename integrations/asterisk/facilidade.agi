@@ -1,0 +1,92 @@
+#!/usr/bin/env php
+<?php
+/**
+ * AGI — registra facilidade PABX na API VozBox.
+ *
+ * Uso no dialplan:
+ *   AGI(facilidade.agi,1)   ; 1=entrada, 2=saida
+ *
+ * Variáveis de ambiente (opcional):
+ *   VOZBOX_API_BASE=http://127.0.0.1:3000/api
+ *
+ * Deploy:
+ *   cp facilidade.agi /var/lib/asterisk/agi-bin/
+ *   chmod +x /var/lib/asterisk/agi-bin/facilidade.agi
+ */
+
+$apiBase = getenv('VOZBOX_API_BASE') ?: 'http://127.0.0.1:3000/api';
+$codeArg = isset($argv[1]) ? (int) $argv[1] : 0;
+
+// Lê ambiente AGI
+$agi = [];
+while (!feof(STDIN)) {
+    $line = trim(fgets(STDIN));
+    if ($line === '') {
+        break;
+    }
+    $parts = explode(':', $line, 2);
+    if (count($parts) === 2) {
+        $agi[trim($parts[0])] = trim($parts[1]);
+    }
+}
+
+function agi_cmd($cmd)
+{
+    fwrite(STDOUT, $cmd . "\n");
+    fflush(STDOUT);
+    $res = trim(fgets(STDIN));
+    return $res;
+}
+
+$extension = '';
+if (!empty($agi['agi_callerid'])) {
+    $extension = $agi['agi_callerid'];
+} elseif (!empty($agi['agi_calleridname'])) {
+    $extension = $agi['agi_calleridname'];
+}
+$extension = preg_replace('/\D+/', '', $extension);
+if ($extension === '' && !empty($agi['agi_channel'])) {
+    // Fallback: tenta extrair ramal do channel (PJSIP/1001-...)
+    if (preg_match('/\/(\d+)/', $agi['agi_channel'], $m)) {
+        $extension = $m[1];
+    }
+}
+
+$uniqueid = isset($agi['agi_uniqueid']) ? $agi['agi_uniqueid'] : null;
+
+if ($codeArg < 1 || $extension === '') {
+    agi_cmd('VERBOSE "facilidade.agi: code ou extension inválidos" 1');
+    agi_cmd('PLAYBACK "beeperr"');
+    exit(1);
+}
+
+$payload = json_encode([
+    'extension' => $extension,
+    'code' => $codeArg,
+    'uniqueid' => $uniqueid,
+]);
+
+$url = rtrim($apiBase, '/') . '/facilidade';
+$ch = curl_init($url);
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+    CURLOPT_POSTFIELDS => $payload,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CONNECTTIMEOUT => 3,
+    CURLOPT_TIMEOUT => 5,
+]);
+$body = curl_exec($ch);
+$http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$err = curl_error($ch);
+curl_close($ch);
+
+if ($http >= 200 && $http < 300) {
+    agi_cmd('VERBOSE "facilidade.agi: OK extension=' . $extension . ' code=' . $codeArg . '" 1');
+    agi_cmd('PLAYBACK "auth-thankyou"');
+    exit(0);
+}
+
+agi_cmd('VERBOSE "facilidade.agi: FALHA http=' . $http . ' err=' . $err . ' body=' . substr((string) $body, 0, 120) . '" 1');
+agi_cmd('PLAYBACK "beeperr"');
+exit(1);

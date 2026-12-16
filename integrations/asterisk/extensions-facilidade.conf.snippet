@@ -1,0 +1,18 @@
+; =============================================================================
+; Facilidades PABX — ponto (entrada/saída)
+; Inclua este trecho no dialplan (ex.: #include extensions-facilidade.conf)
+; ou copie para o contexto from-internal / similar.
+;
+; *91 = entrada (code 1) | *92 = saída (code 2)
+; Script AGI: /var/lib/asterisk/agi-bin/facilidade.agi
+; =============================================================================
+
+exten => *91,1,NoOp(Facilidade ponto — entrada)
+ same => n,Answer()
+ same => n,AGI(facilidade.agi,1)
+ same => n,Hangup()
+
+exten => *92,1,NoOp(Facilidade ponto — saida)
+ same => n,Answer()
+ same => n,AGI(facilidade.agi,2)
+ same => n,Hangup()

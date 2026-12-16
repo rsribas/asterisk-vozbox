@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from 'vue'
+import FolhaPontoPanel from '@/components/FolhaPontoPanel.vue'
 import KpiCard from '@/components/KpiCard.vue'
 import { fetchGestaoIndicadores, fetchGestaoRamais } from '@/services/cdrService'
 import type { GestaoIndicadoresResponse, GestaoMetricValue } from '@/types/api'
 import { formatDateTime, formatDuration, formatNumber, todayInputValue } from '@/utils/format'
+
+type GestaoTab = 'indicadores' | 'folha-ponto'
+
+const activeTab = ref<GestaoTab>('indicadores')
 
 type HelpItem = {
   id: string
@@ -233,6 +238,44 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-6">
+    <div
+      class="flex flex-wrap gap-1 border-b border-ink-200 dark:border-ink-700"
+      role="tablist"
+      aria-label="Seções de gestão"
+    >
+      <button
+        type="button"
+        role="tab"
+        class="px-4 py-2 text-sm font-medium transition"
+        :class="
+          activeTab === 'indicadores'
+            ? 'border-b-2 border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300'
+            : 'text-ink-500 hover:text-ink-800 dark:hover:text-ink-200'
+        "
+        :aria-selected="activeTab === 'indicadores'"
+        @click="activeTab = 'indicadores'"
+      >
+        Indicadores
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="px-4 py-2 text-sm font-medium transition"
+        :class="
+          activeTab === 'folha-ponto'
+            ? 'border-b-2 border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300'
+            : 'text-ink-500 hover:text-ink-800 dark:hover:text-ink-200'
+        "
+        :aria-selected="activeTab === 'folha-ponto'"
+        @click="activeTab = 'folha-ponto'"
+      >
+        Folha de Ponto
+      </button>
+    </div>
+
+    <FolhaPontoPanel v-if="activeTab === 'folha-ponto'" />
+
+    <template v-else>
     <div class="flex flex-wrap items-start justify-between gap-3">
       <p class="max-w-3xl text-sm text-ink-600 dark:text-ink-300">
         Indicadores de gestão por ramal e dia — somente
@@ -463,6 +506,7 @@ onMounted(async () => {
           />
         </div>
       </section>
+    </template>
     </template>
   </div>
 </template>
