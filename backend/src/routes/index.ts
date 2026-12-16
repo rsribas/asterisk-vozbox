@@ -5,6 +5,7 @@ import { todoRoutes } from './todoRoutes';
 import { userRoutes } from './userRoutes';
 import { storageRoutes } from './storageRoutes';
 import { recordRoutes } from './recordRoutes';
+import { facilidadeRoutes } from './facilidadeRoutes';
 import { docsRoutes } from './docsRoutes';
 import { isCdrAvailable } from '../config/database';
 import { env } from '../config/env';
@@ -32,6 +33,12 @@ routes.use('/auth', authRoutes);
  * GET/PATCH em recordRoutes ainda exigem JWT.
  */
 routes.use('/records', recordRoutes);
+
+/**
+ * Facilidades PABX — POST do AGI sem JWT.
+ * GET e PDF em facilidadeRoutes exigem JWT.
+ */
+routes.use('/facilidade', facilidadeRoutes);
 
 /** Dashboard metrics + listagem CDR (protegidas por JWT) */
 routes.use(cdrRoutes);

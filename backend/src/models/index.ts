@@ -4,6 +4,7 @@ import { Cdr } from './Cdr';
 import { Todo } from './Todo';
 import { StorageConfig } from './StorageConfig';
 import { Record } from './Record';
+import { Facilidade } from './Facilidade';
 
 /** Associação: um usuário possui vários lembretes (banco da aplicação) */
 User.hasMany(Todo, {
@@ -31,7 +32,7 @@ Record.belongsTo(User, {
 
 /**
  * Registro central dos models Sequelize.
- * User/Todo/StorageConfig/Record → sequelize (app) | Cdr → sequelizeCdr (remoto)
+ * User/Todo/StorageConfig/Record/Facilidade → sequelize (app) | Cdr → sequelizeCdr (remoto)
  */
 export const models = {
   User,
@@ -39,6 +40,16 @@ export const models = {
   Todo,
   StorageConfig,
   Record,
+  Facilidade,
 };
 
-export { sequelize, sequelizeCdr, User, Cdr, Todo, StorageConfig, Record };
+export {
+  sequelize,
+  sequelizeCdr,
+  User,
+  Cdr,
+  Todo,
+  StorageConfig,
+  Record,
+  Facilidade,
+};
